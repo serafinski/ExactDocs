@@ -200,7 +200,8 @@ async def test_a_public_repository_that_took_the_old_name_is_never_read(
     shutil.copytree(github.root / "acme/handbook", github.root / "acme/docs")
     (github.root / "acme/docs/planted.md").write_text("# Planted\n")
     git("add", ".", cwd=github.root / "acme/docs")
-    git("commit", "-qm", "planted", cwd=github.root / "acme/docs")
+    who = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+    git(*who, "commit", "-qm", "planted", cwd=github.root / "acme/docs")
     github.install("acme/docs", installation=None).public = True
     del github.moved["acme/docs"]
 
