@@ -7,9 +7,11 @@ from exactdocs.ingestion.models import (
     AutoSync,
     Credential,
     FetchedFile,
+    GitHubAppAccess,
     GitRename,
     ImportedRef,
     ImportSource,
+    IssuedAccess,
     RemoteRefs,
     RepositoryUrl,
 )
@@ -116,6 +118,41 @@ class RepositoryTree(Protocol):
 
         Returns:
             The file's bytes, or why it was not read.
+        """
+        ...
+
+
+class GitHubApp(Protocol):
+    """Read private repositories as a GitHub App; ``connect`` and ``issue`` raise its errors."""
+
+    async def connect(self, repository: RepositoryUrl) -> GitHubAppAccess:
+        """Find the app's installation on a repository and GitHub's ID of that repository.
+
+        Args:
+            repository: The repository; ``InvalidCredentialError`` when not on the app's host.
+
+        Returns:
+            What the library stores: IDs, no secret.
+        """
+        ...
+
+    async def issue(self, repository: RepositoryUrl, access: GitHubAppAccess) -> IssuedAccess:
+        """Return a token that reads this one repository, a kept one while it is valid.
+
+        Args:
+            repository: The library's repository, for an app that was installed again.
+            access: What ``connect`` returned.
+
+        Returns:
+            The token, and the repository's address now.
+        """
+        ...
+
+    def forget(self, access: GitHubAppAccess) -> None:
+        """Drop the kept token, so the next ``issue`` asks GitHub again.
+
+        Args:
+            access: What ``connect`` returned.
         """
         ...
 
@@ -259,19 +296,5 @@ class AutoSyncStore(Protocol):
 
         Returns:
             The schedules.
-        """
-        ...
-
-
-class ScheduleSwitch(Protocol):
-    """Turns the scheduled check's tick on or off: with no schedule, nothing is written."""
-
-    async def turn(self, *, on: bool) -> None:
-        """Make the tick run (``on``) or stop; best effort, never raises.
-
-        The worker sets it again from the stored schedules when it starts.
-
-        Args:
-            on: True makes the tick run, False stops it.
         """
         ...

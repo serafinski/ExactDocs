@@ -254,3 +254,17 @@ class AccessPolicy(Protocol):
             private: Whether it is.
         """
         ...
+
+
+class ScheduleSwitch(Protocol):
+    """Turns the scheduled check's tick on or off: with no schedule, nothing is written."""
+
+    async def turn(self, *, on: bool) -> None:
+        """Make the tick run (``on``) or stop; best effort, never raises.
+
+        The worker sets it again from the stored schedules when it starts.
+
+        Args:
+            on: True makes the tick run, False stops it.
+        """
+        ...

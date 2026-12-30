@@ -20,6 +20,7 @@ from exactdocs.ingestion.ports.driven._imports import (
     Checkpoints,
     Chunker,
     GitGateway,
+    GitPorts,
     JobHandler,
     LibraryLocks,
     RecoveryHook,
@@ -32,6 +33,7 @@ from exactdocs.ingestion.ports.driven._jobs import (
     JobRepository,
     JobRunner,
     Requester,
+    ScheduleSwitch,
     VersionEmbedder,
 )
 from exactdocs.ingestion.ports.driven._libraries import (
@@ -55,10 +57,10 @@ from exactdocs.ingestion.ports.driven._markup import (
 from exactdocs.ingestion.ports.driven._repositories import (
     AutoSyncStore,
     CredentialVault,
+    GitHubApp,
     GitRemote,
     LibrarySources,
     RepositoryTree,
-    ScheduleSwitch,
 )
 from exactdocs.ingestion.ports.driven._secrets import SecretBox, WebhookDeliveries, WebhookSecrets
 from exactdocs.ingestion.ports.driven._versions import (
@@ -80,6 +82,8 @@ __all__ = [
     "CredentialVault",
     "ExecutorSlots",
     "GitGateway",
+    "GitHubApp",
+    "GitPorts",
     "GitRemote",
     "GuidancePolicy",
     "ImportedTagStore",
