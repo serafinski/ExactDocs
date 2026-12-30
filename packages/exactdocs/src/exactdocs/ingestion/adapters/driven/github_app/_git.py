@@ -1,15 +1,14 @@
 """``GitHubAppGit``: git, given a token the GitHub App issued in place of the library's IDs."""
 
-from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from exactdocs.ingestion.errors import NotAGitRepositoryError, RepositoryAuthRequiredError
+from exactdocs.ingestion.adapters.driven.github_app._confirmed import confirmed_read
 from exactdocs.ingestion.models import (
     Credential,
     FetchedFile,
-    GitHubAppAccess,
     GitRename,
     PathSelection,
     RemoteRefs,
@@ -20,38 +19,12 @@ from exactdocs.ingestion.ports.driven import GitHubApp, GitPorts
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GitHubAppGit:
-    """Implements every git port over another one; a token the host refuses is replaced once."""
+    """Implements every git port over another one; the app's reads are confirmed."""
 
     git: GitPorts
     """Runs git."""
     app: GitHubApp
     """Issues the tokens."""
-
-    async def _with_token[T](
-        self,
-        repository: RepositoryUrl,
-        credential: Credential | None,
-        run: Callable[[RepositoryUrl, Credential | None], Awaitable[T]],
-    ) -> T:
-        """Run git with what it can use of the library's credential.
-
-        Args:
-            repository: The library's repository.
-            credential: Its credential, if any.
-            run: Runs git on an address with a credential.
-
-        Returns:
-            What ``run`` returned.
-        """
-        if not isinstance(credential, GitHubAppAccess):
-            return await run(repository, credential)
-        issued = await self.app.issue(repository, credential)
-        try:
-            return await run(issued.repository, issued.token)
-        except RepositoryAuthRequiredError, NotAGitRepositoryError:
-            self.app.forget(credential)  # GitHub now says what is wrong, or a new one works
-        issued = await self.app.issue(repository, credential)
-        return await run(issued.repository, issued.token)
 
     async def list_refs(
         self,
@@ -69,7 +42,8 @@ class GitHubAppGit:
         Returns:
             The refs found.
         """
-        return await self._with_token(
+        return await confirmed_read(
+            self.app,
             repository,
             credential,
             lambda url, secret: self.git.list_refs(url, *patterns, credential=secret),
@@ -164,11 +138,21 @@ class GitHubAppGit:
             The folder.
         """
         async with AsyncExitStack() as stack:
-            yield await self._with_token(
-                repository,
-                credential,
-                lambda url, secret: stack.enter_async_context(fetch(url, secret)),
-            )
+
+            async def enter(url: RepositoryUrl, secret: Credential | None) -> Path:
+                """Open the folder, after closing one that turned out to be another repository's.
+
+                Args:
+                    url: The repository's address.
+                    secret: The credential.
+
+                Returns:
+                    The folder.
+                """
+                await stack.aclose()
+                return await stack.enter_async_context(fetch(url, secret))
+
+            yield await confirmed_read(self.app, repository, credential, enter)
 
     def left_out(self, folder: Path) -> Sequence[str]:
         """The paths a fetch could not keep.
@@ -200,7 +184,8 @@ class GitHubAppGit:
         Returns:
             Every file's path.
         """
-        return await self._with_token(
+        return await confirmed_read(
+            self.app,
             repository,
             credential,
             lambda url, secret: self.git.list_files(url, commit_sha, refs=refs, credential=secret),
@@ -229,7 +214,8 @@ class GitHubAppGit:
         Returns:
             The file's bytes, or why it was not read.
         """
-        return await self._with_token(
+        return await confirmed_read(
+            self.app,
             repository,
             credential,
             lambda url, secret: self.git.read_file(
@@ -260,7 +246,8 @@ class GitHubAppGit:
         Returns:
             What was found, by path.
         """
-        return await self._with_token(
+        return await confirmed_read(
+            self.app,
             repository,
             credential,
             lambda url, secret: self.git.read_files(
@@ -289,7 +276,8 @@ class GitHubAppGit:
         Returns:
             Each rename.
         """
-        return await self._with_token(
+        return await confirmed_read(
+            self.app,
             repository,
             credential,
             lambda url, secret: self.git.renames(

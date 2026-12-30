@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import logging
+import shutil
 from collections.abc import AsyncGenerator, AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,6 +16,7 @@ from pydantic import SecretStr, ValidationError
 from pydantic_settings import SettingsError
 
 from exactdocs.bootstrap._wire.git import wire_github_app
+from exactdocs.bootstrap._wire.git._system import locate_git
 from exactdocs.bootstrap.container import Container
 from exactdocs.bootstrap.errors import StartupError
 from exactdocs.bootstrap.http import create_app
@@ -23,8 +25,15 @@ from exactdocs.bootstrap.secrets.instance import secret_box
 from exactdocs.bootstrap.settings import Settings
 from exactdocs.bootstrap.settings._github_app import GitHubAppSettings
 from exactdocs.identity.constants import SESSION_COOKIE
+from exactdocs.ingestion.adapters.driven.github_app import GitHubAppGit
 from exactdocs.ingestion.adapters.driven.sqlite import SqliteCredentialVault
-from exactdocs.ingestion.models import AccessToken, Credential, GitHubAppAccess, RepositoryUrl
+from exactdocs.ingestion.models import (
+    AccessToken,
+    Credential,
+    GitHubAppAccess,
+    PathSelection,
+    RepositoryUrl,
+)
 from fake_github_app import CLIENT_ID, FakeGitHubApp, fake_github_app, github_handler
 from fixture_repo import DocsRepo, git
 from forward_proxy import clear_outbound, forward_proxy
@@ -176,10 +185,40 @@ async def test_every_way_to_git_works_and_nothing_secret_leaves_memory(
             assert not file.is_file() or hidden.encode() not in file.read_bytes(), file
 
 
+async def test_a_public_repository_that_took_the_old_name_is_never_read(
+    github: FakeGitHubApp, tmp_path: Path
+) -> None:
+    # Git sends a token only when asked, and a public repository never asks.
+    settings = Settings(github_app=GitHubAppSettings(**github.settings()))
+    app = wire_github_app(settings)
+    assert app is not None
+    reader = GitHubAppGit(git=locate_git(settings, tmp_path / "work"), app=app)
+    url = RepositoryUrl.parse(github.clone_url("acme/docs"))
+    access = await app.connect(url)
+    ours = git("rev-parse", "HEAD", cwd=github.root / "acme/docs")
+    github.rename("acme/docs", "acme/handbook")
+    shutil.copytree(github.root / "acme/handbook", github.root / "acme/docs")
+    (github.root / "acme/docs/planted.md").write_text("# Planted\n")
+    git("add", ".", cwd=github.root / "acme/docs")
+    git("commit", "-qm", "planted", cwd=github.root / "acme/docs")
+    github.install("acme/docs", installation=None).public = True
+    del github.moved["acme/docs"]
+
+    refs = await reader.list_refs(url, "HEAD", credential=access)
+    assert [ref.sha for ref in refs.refs] == [ours]
+
+    github.rename("acme/handbook", "acme/guides")  # the kept address is out of date once more
+    shutil.copytree(github.root / "acme/docs", github.root / "acme/handbook")
+    github.install("acme/handbook", installation=None).public = True
+    async with reader.fetch(url, ours, PathSelection(), credential=access) as folder:
+        assert folder.is_dir()
+    assert github.git_seen[-1][1] is not None  # read with the token, so from the private one
+
+
 async def test_a_library_switches_to_the_app_and_its_token_is_deleted(
     client: httpx.AsyncClient, container: Container, github: FakeGitHubApp
 ) -> None:
-    github.issued.append("pasted-token")
+    github.opens["pasted-token"] = {github.repositories["acme/docs"].id}
     await _add(client, github, {"kind": "token", "token": "pasted-token"})
     assert await _stored(container, github) == AccessToken(token="pasted-token")
     versions = (await client.get(LIBRARY)).json()["versions"]

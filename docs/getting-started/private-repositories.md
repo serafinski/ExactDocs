@@ -98,7 +98,8 @@ or cannot be read stops the start, naming the setting.
 - Afterwards the library is private like any other. People with a role on it add versions and sync
   within that role, and send no credential.
 - The library is bound to GitHub's ID of the repository. It follows a rename, and another repository
-  created later under the old name is refused.
+  created later under the old name is refused, a public one too: after every read ExactDocs asks
+  GitHub where the repository is, and drops what came from another address.
 
 ### Replace the key
 

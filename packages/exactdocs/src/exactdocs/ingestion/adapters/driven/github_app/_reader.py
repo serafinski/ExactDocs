@@ -59,12 +59,15 @@ class GitHubAppReader:
         self._keep(access, issued)
         return access
 
-    async def issue(self, repository: RepositoryUrl, access: GitHubAppAccess) -> IssuedAccess:
+    async def issue(
+        self, repository: RepositoryUrl, access: GitHubAppAccess, *, fresh: bool = False
+    ) -> IssuedAccess:
         """Return a token that reads this one repository, a kept one while it is valid.
 
         Args:
             repository: The library's repository, for an app that was installed again.
             access: What ``connect`` returned.
+            fresh: Ask GitHub now, also when a token is kept.
 
         Returns:
             The token, and the repository's address now.
@@ -73,9 +76,10 @@ class GitHubAppReader:
             GitHubAppNoAccessError: The app cannot read that repository any more, also when
                 another one has its name now.
         """
-        kept = self._issued.get(access)
+        kept = None if fresh else self._issued.get(access)
         if kept is not None and self._is_valid(kept):
             return kept
+        self._issued.pop(access, None)  # not kept past a refusal
         wanted = {"repository_ids": [access.repository_id]}
         try:
             repository_id, issued = await self._mint(access.installation_id, wanted)
@@ -89,14 +93,6 @@ class GitHubAppReader:
             raise GitHubAppNoAccessError
         self._keep(access, issued)
         return issued
-
-    def forget(self, access: GitHubAppAccess) -> None:
-        """Drop the kept token, so the next ``issue`` asks GitHub again.
-
-        Args:
-            access: What ``connect`` returned.
-        """
-        self._issued.pop(access, None)
 
     def _check_host(self, repository: RepositoryUrl) -> None:
         """Refuse a repository that is not on the app's GitHub.

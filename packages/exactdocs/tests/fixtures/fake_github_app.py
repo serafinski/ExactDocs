@@ -2,9 +2,10 @@
 
 One server on 127.0.0.1 answers both, git at ``/<owner>/<name>.git`` and the API at ``/api/v3``,
 so ``base_url`` alone configures ExactDocs for it. It checks the app's JWT as GitHub does and
-only serves git to the token it issued last. Shared by pytest and behave.
+serves a private repository to the tokens issued for it. Shared by pytest and behave.
 """
 
+import base64
 import contextlib
 import functools
 import http.server
@@ -48,6 +49,8 @@ class FakeRepository:
     id: int
     installation: int | None
     """None: the app is not installed on it."""
+    public: bool = False
+    """Git reads it without asking for a token."""
 
 
 @dataclass(slots=True)
@@ -69,7 +72,9 @@ class FakeGitHubApp:
     lifetime: timedelta = timedelta(hours=1)
     """How long an issued token lasts."""
     issued: list[str] = field(default_factory=list)
-    """Every token issued; only the last one opens git."""
+    """Every token issued."""
+    opens: dict[str, set[int]] = field(default_factory=dict)
+    """The repositories each token still valid opens, by ID."""
     asked: list[dict[str, Any]] = field(default_factory=list)
     """The body of every request for a token."""
     calls: list[str] = field(default_factory=list)
@@ -101,7 +106,25 @@ class FakeGitHubApp:
     def uninstall(self, name: str) -> None:
         """Remove the app from ``owner/name``; GitHub revokes its tokens."""
         self.repositories[name.lower()].installation = None
-        self.issued.append("revoked")
+        self.opens.clear()
+
+    def rename(self, old: str, new: str) -> None:
+        """Rename ``owner/name``; its ID stays."""
+        moved = self.repositories.pop(old)
+        self.repositories[new] = moved
+        self.moved[old] = moved.id
+        if (self.root / old).exists():
+            (self.root / old).rename(self.root / new)
+
+    def token_for_git(self, path: str, authorization: str | None) -> str | None:
+        """The token git must send for a path; None for a public repository."""
+        name = "/".join(path.lstrip("/").split("/")[:2]).split(".git")[0].lower()
+        found = self.repositories.get(name)
+        if found is not None and found.public:
+            return None
+        _, _, sent = base64.b64decode((authorization or "").removeprefix("Basic ")).partition(b":")
+        opened = self.opens.get(sent.decode(), set())
+        return sent.decode() if found is not None and found.id in opened else "another token"
 
     def answer(self, method: str, path: str, authorization: str, body: dict[str, Any]) -> Reply:
         """Answer one API call."""
@@ -158,6 +181,7 @@ class FakeGitHubApp:
             return HTTPStatus.UNPROCESSABLE_ENTITY, {}, {"message": "Not accessible"}
         token = f"ghs_{len(self.issued)}_" + "x" * 900  # longer than the classic 40 characters
         self.issued.append(token)
+        self.opens[token] = {r.id for r in chosen.values()}
         expires = (self.now() + self.lifetime).strftime("%Y-%m-%dT%H:%M:%SZ")
         return (
             HTTPStatus.CREATED,
@@ -174,13 +198,19 @@ class FakeGitHubApp:
 def github_handler(app: FakeGitHubApp) -> type[http.server.BaseHTTPRequestHandler]:
     """The handler of the stand-in: the API under ``/api/v3``, git everywhere else."""
 
+    request = threading.local()
+    """What the thread's request asks for: the git handler's ``token`` takes no argument."""
     git_handler: Any = _handler(
         app.root,
-        token=lambda: app.issued[-1] if app.issued else "nothing was issued",
+        token=lambda: app.token_for_git(request.path, request.authorization),
         seen=app.git_seen,
     )
 
     class GitHubHandler(git_handler):
+        def _cgi(self, body: bytes) -> None:
+            request.path, request.authorization = self.path, self.headers.get("Authorization")
+            super()._cgi(body)
+
         def do_GET(self) -> None:  # ruff: ignore[non-lowercase-function-name]
             if self.path.startswith(API):
                 self._api({})

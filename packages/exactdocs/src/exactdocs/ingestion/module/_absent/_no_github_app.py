@@ -21,23 +21,18 @@ class NoGitHubApp:
         del repository
         raise GitHubAppNotConfiguredError
 
-    async def issue(self, repository: RepositoryUrl, access: GitHubAppAccess) -> Never:
+    async def issue(
+        self, repository: RepositoryUrl, access: GitHubAppAccess, *, fresh: bool = False
+    ) -> Never:
         """Refuse: there is no app.
 
         Args:
             repository: The repository.
             access: What the library stores.
+            fresh: Ask GitHub now.
 
         Raises:
             GitHubAppNotConfiguredError: Always.
         """
-        del repository, access
+        del repository, access, fresh
         raise GitHubAppNotConfiguredError
-
-    def forget(self, access: GitHubAppAccess) -> None:
-        """Forget nothing: no token is kept.
-
-        Args:
-            access: What the library stores.
-        """
-        del access

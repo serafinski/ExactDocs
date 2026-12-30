@@ -136,23 +136,18 @@ class GitHubApp(Protocol):
         """
         ...
 
-    async def issue(self, repository: RepositoryUrl, access: GitHubAppAccess) -> IssuedAccess:
+    async def issue(
+        self, repository: RepositoryUrl, access: GitHubAppAccess, *, fresh: bool = False
+    ) -> IssuedAccess:
         """Return a token that reads this one repository, a kept one while it is valid.
 
         Args:
             repository: The library's repository, for an app that was installed again.
             access: What ``connect`` returned.
+            fresh: Ask GitHub now, also when a token is kept.
 
         Returns:
             The token, and the repository's address now.
-        """
-        ...
-
-    def forget(self, access: GitHubAppAccess) -> None:
-        """Drop the kept token, so the next ``issue`` asks GitHub again.
-
-        Args:
-            access: What ``connect`` returned.
         """
         ...
 

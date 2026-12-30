@@ -96,8 +96,7 @@ async def test_a_token_reads_the_contents_of_one_repository_only(
 ) -> None:
     github.install("acme/other")  # the same installation covers it
     access = await app.connect(docs(github))
-    app.forget(access)
-    issued = await app.issue(docs(github), access)
+    issued = await app.issue(docs(github), access, fresh=True)
 
     read_only = {"contents": "read"}
     assert github.asked == [
@@ -130,12 +129,9 @@ async def test_a_renamed_repository_is_followed_by_its_id(
 ) -> None:
     old = docs(github)
     access = await app.connect(old)
-    moved = github.repositories.pop("acme/docs")
-    github.repositories["acme/handbook"] = moved
-    github.moved["acme/docs"] = moved.id
-    app.forget(access)
+    github.rename("acme/docs", "acme/handbook")
 
-    issued = await app.issue(old, access)
+    issued = await app.issue(old, access, fresh=True)
 
     assert issued.repository.url == github.clone_url("acme/handbook")
     assert await app.connect(old) == access  # added again by its old name: the same repository
@@ -145,21 +141,19 @@ async def test_another_repository_under_the_same_name_is_refused(
     github: FakeGitHubApp, app: GitHubAppReader
 ) -> None:
     access = await app.connect(docs(github))
-    app.forget(access)
     github.install("acme/docs").id = 4242
 
     with pytest.raises(GitHubAppNoAccessError):
-        await app.issue(docs(github), access)
+        await app.issue(docs(github), access, fresh=True)
 
 
 async def test_an_app_installed_again_works_without_a_change(
     github: FakeGitHubApp, app: GitHubAppReader
 ) -> None:
     access = await app.connect(docs(github))
-    app.forget(access)
     github.repositories["acme/docs"].installation = 8
 
-    issued = await app.issue(docs(github), access)
+    issued = await app.issue(docs(github), access, fresh=True)
 
     assert issued.token.token == github.issued[-1]
 
@@ -316,6 +310,7 @@ class RefusingGit:
     def __init__(self, refusals: int) -> None:
         self.refusals = refusals
         self.seen: list[tuple[str, Credential | None]] = []
+        self.open: list[str] = []
 
     def _use(self, repository: RepositoryUrl, credential: Credential | None) -> None:
         self.seen.append((repository.url, credential))
@@ -341,26 +336,31 @@ class RefusingGit:
     ) -> AsyncGenerator[Path]:
         del commit_sha, selection, refs
         self._use(repository, credential)
-        yield Path("folder")
+        self.open.append(repository.url)
+        try:
+            yield Path(f"folder{len(self.open)}")
+        finally:
+            self.open.remove(repository.url)
 
 
 class CountingApp:
-    """Issues ``t1``, ``t2``...; a kept one until it is forgotten."""
+    """Issues ``t1``, ``t2``...; the repository is at ``moves`` in turn, then stays."""
 
-    def __init__(self) -> None:
+    def __init__(self, *moves: str) -> None:
         self.count = 1
+        self.moves = moves
 
-    async def issue(self, repository: RepositoryUrl, access: GitHubAppAccess) -> IssuedAccess:
+    async def issue(
+        self, repository: RepositoryUrl, access: GitHubAppAccess, *, fresh: bool = False
+    ) -> IssuedAccess:
         del access
+        self.count += fresh
+        at = self.moves[min(self.count, len(self.moves)) - 1] if self.moves else repository.url
         return IssuedAccess(
-            repository=repository,
+            repository=RepositoryUrl.parse(at),
             token=AccessToken(token=f"t{self.count}"),
             expires_at=datetime.max.replace(tzinfo=UTC),
         )
-
-    def forget(self, access: GitHubAppAccess) -> None:
-        del access
-        self.count += 1
 
 
 ACCESS = GitHubAppAccess(installation_id=7, repository_id=1000)
@@ -387,6 +387,26 @@ async def test_what_happens_inside_a_fetch_is_not_tried_again() -> None:
             raise RepositoryAuthRequiredError
 
     assert len(inner.seen) == 1
+
+
+async def test_a_read_counts_only_when_the_repository_is_still_there() -> None:
+    old, new = "https://github.com/acme/docs", "https://github.com/acme/handbook"
+    inner = RefusingGit(0)
+    git = GitHubAppGit(git=inner, app=CountingApp(old, new))  # ty: ignore[invalid-argument-type]
+
+    async with git.fetch(URL, "a" * 40, PathSelection(), credential=ACCESS) as folder:
+        assert folder == Path("folder1")
+        assert inner.open == [new]  # the wrong one was closed first
+
+    assert [url for url, _ in inner.seen] == [old, new]
+
+
+async def test_a_repository_that_keeps_moving_is_tried_later() -> None:
+    names = [f"https://github.com/acme/{name}" for name in ("a", "b", "c")]
+    git = GitHubAppGit(git=RefusingGit(0), app=CountingApp(*names))  # ty: ignore[invalid-argument-type]
+
+    with pytest.raises(GitHubUnavailableError):
+        await git.list_refs(URL, credential=ACCESS)
 
 
 async def test_another_credential_passes_unchanged() -> None:

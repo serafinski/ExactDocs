@@ -13,6 +13,8 @@ JWT_BACKDATE: Final[timedelta] = timedelta(seconds=60)
 """How far in the past the app's JWT is issued, against clock drift (GitHub's advice)."""
 JWT_LIFETIME: Final[timedelta] = timedelta(minutes=9)
 """How long the app's JWT is valid: GitHub refuses more than ten minutes."""
+READ_ATTEMPTS: Final[int] = 2
+"""How often git reads when a token is refused or the repository turns out to have moved."""
 API_ATTEMPTS: Final[int] = 2
 """How often a call is made when GitHub is unreachable, fails or limits the rate."""
 API_RETRY_SECONDS: Final[float] = 1.0

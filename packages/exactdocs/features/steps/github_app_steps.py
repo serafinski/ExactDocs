@@ -1,6 +1,7 @@
 """Steps for the GitHub App: a stand-in GitHub that issues tokens and serves git to them."""
 
 import asyncio
+import base64
 import tempfile
 from contextlib import ExitStack
 from datetime import timedelta
@@ -74,7 +75,9 @@ def step_added_long_ago(context: Context) -> None:
     context.github.lifetime = timedelta(minutes=1)
     step_add(context)
     context.github.lifetime = timedelta(hours=1)
-    context.issued_before = len(context.github.issued)
+    context.github.opens.clear()  # GitHub has ended them
+    context.old_tokens = list(context.github.issued)
+    context.git_before = len(context.github.git_seen)
     _push(context)
 
 
@@ -109,7 +112,13 @@ def step_sync(context: Context) -> None:
 @then("the sync succeeds with a newly issued token")
 def step_new_token(context: Context) -> None:
     assert context.job["state"] == "succeeded", context.job
-    assert len(context.github.issued) > context.issued_before
+    sent = [
+        base64.b64decode(authorization.removeprefix("Basic ")).decode().partition(":")[2]
+        for _, authorization in context.github.git_seen[context.git_before :]
+        if authorization is not None
+    ]
+    assert sent
+    assert not set(sent) & set(context.old_tokens)
 
 
 @when('an instance admin checks "acme/secret" with the credential kind "github_app"')
