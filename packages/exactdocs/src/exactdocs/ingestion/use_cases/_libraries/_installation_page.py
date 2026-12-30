@@ -34,7 +34,7 @@ class GetLibraryInstallationPageUseCase:
             query: The library.
 
         Returns:
-            The page's address on GitHub.
+            The page's address on GitHub, and whether the app is installed already.
 
         Raises:
             GitHubAppNoAccessError: None of the apps can: a new one is needed.
@@ -46,4 +46,4 @@ class GetLibraryInstallationPageUseCase:
             raise GitHubAppGoneError if found.deleted else GitHubAppRefusedError
         if found.installation_page is None:
             raise GitHubAppNoAccessError
-        return GitHubAppInstallationPage(url=found.installation_page)
+        return GitHubAppInstallationPage(url=found.installation_page, installed=found.installed)

@@ -173,8 +173,14 @@ def worst(refusals: Sequence[Exception]) -> Exception:
         refusals: Why each app does not read it.
 
     Returns:
-        A refused key before a missing installation: it may be the app that is installed there.
-        A deleted app only when there is no other.
+        One GitHub could not answer about before all others: it may read the repository. A refused
+        key before a missing installation, for the same reason. A deleted app only when there is
+        no other.
     """
-    order = (GitHubAppRefusedError, GitHubAppNoAccessError, GitHubAppGoneError)
+    order = (
+        GitHubUnavailableError,
+        GitHubAppRefusedError,
+        GitHubAppNoAccessError,
+        GitHubAppGoneError,
+    )
     return min(refusals, key=lambda refused: order.index(type(refused)))

@@ -440,12 +440,15 @@ async def _place(client: httpx.AsyncClient, github: FakeGitHubApp, name: str) ->
     return answer.json()
 
 
-async def _add(client: httpx.AsyncClient, github: FakeGitHubApp, name: str) -> httpx.Response:
+async def _add(
+    client: httpx.AsyncClient, github: FakeGitHubApp, name: str, **more: str
+) -> httpx.Response:
     body = {
         "url": github.clone_url(name),
         "ref": "next",
         "include_paths": ["docs/"],
         "credential": {"kind": "github_app"},
+        **more,
     }
     return await client.post("/api/v1/libraries", json=body)
 
@@ -465,6 +468,7 @@ async def test_every_repository_is_read_with_the_app_of_its_owner(
     await _connect(client, github)
     needs_one = {
         "installed": False,
+        "suspended": False,
         "app": None,
         "page": None,
         "lost": None,
@@ -661,10 +665,13 @@ async def test_a_reader_of_a_library_finds_where_its_app_is_installed(
     await _connect(client, github)
     assert (await _add(client, github, "acme/docs")).status_code == 201
     path = "/api/v1/libraries/acme/docs/access/installation-page"
-    github.uninstall("acme/docs")
+    where = f"{github.page}/installations/new"
+    assert (await client.get(path)).json() == {"url": where, "installed": True}
 
-    page = await client.get(path)
-    assert page.json() == {"url": f"{github.page}/installations/new"}
+    github.suspended.add(7)
+    assert (await client.get(path)).json() == {"url": where, "installed": False}
+    github.uninstall("acme/docs")
+    assert (await client.get(path)).json() == {"url": where, "installed": False}
     assert (await client.get(path.replace("acme/docs", "acme/none"))).status_code == 404
 
     github.deleted = True
@@ -681,3 +688,84 @@ async def test_only_a_known_github_is_asked_whose_a_repository_is(
 
     assert (found["app"], found["organization"]) == (None, None)
     assert github.calls == []
+
+
+async def test_an_app_that_was_paused_is_named_with_its_page(
+    client: httpx.AsyncClient, github: FakeGitHubApp
+) -> None:
+    # Not the owner's: a public app of another account may be installed there too.
+    github.owners[CLIENT_ID] = "umbrella"
+    await _connect(client, github)
+    github.suspended.add(7)
+
+    paused = await _place(client, github, "acme/docs")
+    assert (paused["installed"], paused["suspended"]) == (False, True)
+    assert paused["page"] == f"{github.page}/installations/new"
+    assert (await _add(client, github, "acme/docs")).json()["error"] == "github_app_no_access"
+
+    github.suspended.clear()
+    assert (await _place(client, github, "acme/docs"))["installed"] is True
+
+
+async def test_an_app_github_does_not_answer_now_stops_no_other(
+    client: httpx.AsyncClient, github: FakeGitHubApp
+) -> None:
+    await _connect(client, github)
+    other = github.add_app("umbrella")
+    github.install("umbrella/docs", installation=9, app=other)
+    await client.put(APPS, json=_details(github, client_id=other))
+    github.limited.add(CLIENT_ID)  # the first one asked
+
+    assert (await _place(client, github, "umbrella/docs"))["installed"] is True
+    added = await _add(client, github, "umbrella/docs")
+    assert added.status_code == 201, added.text
+    assert await _finished(client, added.json()["job_id"]) == "succeeded"
+
+    # The one that may read a repository is waited for, not taken for one that does not.
+    asked = await client.post(f"{APPS}/installation", json={"url": github.clone_url("acme/docs")})
+    assert asked.json()["error"] == "github_unavailable"
+    assert (await _add(client, github, "acme/docs")).json()["error"] == "github_unavailable"
+
+    # Nor does another account's hide the owner's.
+    github.limited = {other}
+    github.uninstall("acme/docs")
+    assert (await _place(client, github, "acme/docs"))["app"] == APP_NAME
+
+
+async def test_a_library_another_app_took_over_is_read_while_the_first_is_not_answered(
+    client: httpx.AsyncClient, github: FakeGitHubApp
+) -> None:
+    await _connect(client, github)
+    added = await _add(client, github, "acme/docs")
+    assert await _finished(client, added.json()["job_id"]) == "succeeded"
+
+    spare = github.add_app("ACME")
+    github.repositories["acme/docs"].app = spare
+    github.repositories["acme/docs"].installation = 8
+    await client.put(APPS, json=_details(github, client_id=spare))
+    github.opens.clear()  # the token the first app was given
+    github.limited.add(CLIENT_ID)
+    answer = await client.post("/api/v1/libraries/acme/docs/versions", json={"ref": "v1.4.0"})
+    assert answer.is_success, answer.text
+
+
+async def test_a_library_belongs_to_the_account_of_its_repository_whatever_its_id(
+    client: httpx.AsyncClient, github: FakeGitHubApp
+) -> None:
+    await _connect(client, github)
+    added = await _add(client, github, "acme/docs", library_id="/internal/docs")
+    assert added.status_code == 201, added.text
+    assert await _finished(client, added.json()["job_id"]) == "succeeded"
+
+    async def no_access() -> list[str]:
+        return (await client.get("/api/v1/jobs/latest")).json()["no_access"]
+
+    other = github.add_app("internal")  # the ID names it, the repository does not
+    await client.put(APPS, json=_details(github, client_id=other))
+    await client.delete(APP)
+    assert await no_access() == ["/internal/docs"]
+
+    spare = github.add_app("ACME")
+    apps = (await client.put(APPS, json=_details(github, client_id=spare))).json()["apps"]
+    assert {app["client_id"]: app["libraries"] for app in apps} == {other: 0, spare: 1}
+    assert await no_access() == []

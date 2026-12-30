@@ -24,6 +24,7 @@ from exactdocs.ingestion.use_cases import (
     ListLibraryJobsUseCase,
 )
 from exactdocs.ingestion.use_cases._github_app._lost import LostLibraries
+from exactdocs.ingestion.use_cases._github_app._owners import RepositoryOwners
 from exactdocs_kernel import Clock
 
 
@@ -61,7 +62,11 @@ class JobReads:
         Returns:
             The ports.
         """
-        lost = LostLibraries(github_app=fallbacks.github_app, vault=fallbacks.vault)
+        lost = LostLibraries(
+            github_app=fallbacks.github_app,
+            vault=fallbacks.vault,
+            owners=RepositoryOwners(known=fallbacks.known_libraries),
+        )
         return cls(
             get_job=GetJobUseCase(jobs=jobs, access=access),
             get_job_stats=GetJobStatsUseCase(jobs=jobs, clock=clock),

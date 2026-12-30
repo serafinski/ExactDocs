@@ -167,7 +167,7 @@ export function SyncSection({
   const { sections } = useMessages(pageMessages);
   const queryClient = useQueryClient();
   const now = useNow();
-  const { gone } = useAppAccess(owner, repo);
+  const { unread } = useAppAccess(owner, repo);
   const [result, setResult] = useState<{ data: SyncedLibrary; at: string }>();
   const [problem, setProblem] = useState<Problem>();
 
@@ -213,7 +213,7 @@ export function SyncSection({
           type="button"
           variant="outline"
           // Nothing to press while no app reads the library; pressed just now, it keeps the focus.
-          hidden={gone && !refused}
+          hidden={unread && !refused}
           // The arrows turn while the remote is asked (icon-motion.css, `refresh`).
           pending={sync.isPending}
           onClick={() => {
@@ -228,7 +228,7 @@ export function SyncSection({
         </Button>
       </div>
       <p role="status" className="text-body text-muted-foreground">
-        {(gone || refused) && (
+        {(unread || refused) && (
           <span className={cn("block", refused && "mt-4")}>
             {t.waits}{" "}
             <a href={ACCESS_SECTION} className="text-foreground underline underline-offset-2">

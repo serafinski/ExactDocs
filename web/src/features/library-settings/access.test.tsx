@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/shared/lib/http";
@@ -57,7 +57,7 @@ function serve({
   replace,
   refs,
   sync,
-  page = () => ({ status: 200, body: { url: INSTALL } }),
+  page = () => ({ status: 200, body: { url: INSTALL, installed: true } }),
 }: {
   kind?: Kind;
   isPrivate?: boolean;
@@ -269,6 +269,31 @@ describe("a library whose GitHub App lost access", () => {
       await access.findByText(/None of this server's GitHub Apps belongs/),
     ).toBeInTheDocument();
     expect(access.queryByRole("link", { name: "Go to Re-sync" })).toBeNull();
+  });
+
+  it("says it although the last sync went well, once the app is uninstalled, and links to it", async () => {
+    let installed = false;
+    serve({
+      kind: "github_app",
+      page: () => ({ status: 200, body: { url: INSTALL, installed } }),
+    });
+    renderPage({ operator: false });
+    const access = await section();
+    expect(await access.findByText(/has lost access to this repository/)).toBeInTheDocument();
+    expect(await access.findByRole("link", { name: /Install the app on GitHub/ })).toHaveAttribute(
+      "href",
+      INSTALL,
+    );
+    // Nothing to sync until it is installed again.
+    expect(access.queryByRole("link", { name: "Go to Re-sync" })).toBeNull();
+    const sync = within(screen.getByRole("region", { name: "Re-sync" }));
+    expect(sync.getByText(/^New commits wait until/)).toBeInTheDocument();
+    expect(sync.queryByRole("button", { name: "Re-sync now" })).toBeNull();
+
+    installed = true;
+    act(() => void window.dispatchEvent(new Event("visibilitychange")));
+    expect(await sync.findByRole("button", { name: "Re-sync now" })).toBeInTheDocument();
+    expect(access.queryByText(/has lost access/)).toBeNull();
   });
 
   it("gives an instance admin the way back instead, which ends in a re-sync", async () => {

@@ -17,6 +17,7 @@ from exactdocs.ingestion.errors import (
     GitHubAppNotConfiguredError,
     GitHubAppRefusedError,
     GitHubAppUnreadableError,
+    GitHubUnavailableError,
     InvalidCredentialError,
 )
 from exactdocs.ingestion.models import (
@@ -93,7 +94,8 @@ class ConnectedGitHubApps:
             repository: The repository.
 
         Returns:
-            The app installed on it, else the one of its owner's account.
+            The app installed on it, else the one of its owner's account; raises
+            ``GitHubUnavailableError`` only when an app GitHub said nothing of may be the one.
         """
         try:
             readers = [r for r in await self._readers() if r.reads(repository)]
@@ -122,7 +124,12 @@ class ConnectedGitHubApps:
                 continue
             try:
                 return await reader.connect(repository)
-            except (GitHubAppNoAccessError, GitHubAppGoneError, GitHubAppRefusedError) as refused:
+            except (
+                GitHubUnavailableError,
+                GitHubAppNoAccessError,
+                GitHubAppGoneError,
+                GitHubAppRefusedError,
+            ) as refused:
                 refusals.append(refused)
         if not refusals:
             raise InvalidCredentialError(CredentialProblem.APP_HOST)
@@ -151,7 +158,12 @@ class ConnectedGitHubApps:
         for reader in await self._readers(first=self._reading.get(access, access.client_id)):
             try:
                 issued = await reader.issue(repository, access, fresh=fresh)
-            except (GitHubAppNoAccessError, GitHubAppGoneError, GitHubAppRefusedError) as refused:
+            except (
+                GitHubUnavailableError,
+                GitHubAppNoAccessError,
+                GitHubAppGoneError,
+                GitHubAppRefusedError,
+            ) as refused:
                 refusals.append(refused)
             else:
                 self._reading[access] = reader.api.client_id

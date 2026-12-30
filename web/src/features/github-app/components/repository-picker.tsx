@@ -14,15 +14,9 @@ import {
 } from "@/shared/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { accountGroup, quietLink } from "../constants";
 import { useAccounts } from "../hooks/use-app-repositories";
-import { messages } from "../messages";
-
-/** An account's heading stays in sight while its repositories scroll, and looks like none of them. */
-const accountGroup =
-  "overflow-visible not-first:mt-2 [&_[cmdk-group-heading]]:sticky [&_[cmdk-group-heading]]:-top-1 [&_[cmdk-group-heading]]:z-10 [&_[cmdk-group-heading]]:rounded-md [&_[cmdk-group-heading]]:bg-secondary [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-body [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-secondary-foreground";
-
-const quiet =
-  "rounded-sm underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+import { repositoryMessages } from "../messages/repositories";
 
 /** The name of an account, and whose it is when GitHub said so. */
 function AccountHeading({
@@ -32,7 +26,7 @@ function AccountHeading({
   name: string;
   organization: boolean | null | undefined;
 }) {
-  const t = useMessages(messages).picker;
+  const t = useMessages(repositoryMessages).picker;
   const Icon = organization ? Building2 : UserRound;
   return (
     <span className="flex items-center gap-2">
@@ -57,7 +51,7 @@ export function RepositoryPicker({
 }: {
   onPick: (url: string, isPrivate: boolean) => void;
 }) {
-  const t = useMessages(messages).picker;
+  const t = useMessages(repositoryMessages).picker;
   const [open, setOpen] = useState(false);
   const picked = useRef(false);
   const { data } = useQuery(gitHubAppsQueryOptions());
@@ -78,7 +72,7 @@ export function RepositoryPicker({
       }}
     >
       <PopoverTrigger
-        className={`${quiet} min-h-11 self-start text-small text-muted-foreground fine:min-h-0`}
+        className={`${quietLink} min-h-11 self-start text-small text-muted-foreground fine:min-h-0`}
       >
         {t.open}
       </PopoverTrigger>
@@ -132,7 +126,7 @@ export function RepositoryPicker({
           </CommandList>
           <p className="border-t border-rule px-3 py-2 text-small text-muted-foreground">
             {t.missing}{" "}
-            <Link to="/github-app" className={quiet}>
+            <Link to="/github-app" className={quietLink}>
               {t.manage}
             </Link>
           </p>

@@ -4,14 +4,17 @@ import { installationPageQueryOptions } from "@/shared/lib/github-app/queries";
 import { accessQueryOptions } from "../api/settings";
 
 /**
- * Whether the library is read with a GitHub App, and whether none can read it now (`gone`). Asked
- * now: the app may be gone although the last sync went well.
+ * Whether the library is read with a GitHub App (`byApp`), whether none reads it now (`unread`),
+ * and whether none even could (`gone`). Asked now: the app may be gone or uninstalled although the
+ * last sync went well.
  */
 export function useAppAccess(owner: string, repo: string) {
   const access = useQuery(accessQueryOptions(owner, repo));
   const byApp = access.data?.credential === "github_app";
   const page = useQuery({ ...installationPageQueryOptions(`/${owner}/${repo}`), enabled: byApp });
-  return { access, byApp, gone: byApp && page.data?.url === null };
+  const gone = byApp && page.data?.url === null;
+  const uninstalled = byApp && page.data?.url != null && !page.data.installed;
+  return { access, byApp, gone, unread: gone || uninstalled };
 }
 
 /** What the syncs on this page said of the app: newer than any job. */

@@ -94,7 +94,9 @@ class GitHubAppMatch:
     app: GitHubAppProfile | None = None
     """The one installed on it; else the one of its owner's account, to install there."""
     installed: bool = False
-    """Whether ``app`` is installed on it."""
+    """Whether ``app`` is installed on it, and reads it."""
+    suspended: bool = False
+    """``app`` is installed on it, and someone paused it there; ``installed`` is False then."""
     lost: GitHubAppProfile | None = None
     """Without an ``app``: the one of its owner's account that does not work any more."""
     deleted: bool = False

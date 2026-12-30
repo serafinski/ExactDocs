@@ -56,7 +56,7 @@ class GetLibraryInstallationPage(Protocol):
             query: The library.
 
         Returns:
-            The page's address on GitHub.
+            The page's address on GitHub, and whether the app is installed already.
         """
         ...
 

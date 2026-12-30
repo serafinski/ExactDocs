@@ -188,7 +188,7 @@ def build_github_app_router(
             repo: The library ID's repository name.
 
         Returns:
-            The page's address.
+            The page's address, and whether the app is installed there already.
         """
         query = GetLibraryAccessQuery(library=f"/{owner}/{repo}")
         return await get_library_installation_page(query)

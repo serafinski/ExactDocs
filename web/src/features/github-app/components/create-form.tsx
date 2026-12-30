@@ -65,12 +65,8 @@ export function CreateForm({
         ...(known !== null && { organization: known }),
       });
     },
-    onSuccess: (setup) => {
-      onLeave?.();
-      openOnGitHub(setup);
-    },
     // Refused because an app is there by now: show it.
-    onSettled: () => refreshGitHubApps(queryClient),
+    onError: () => refreshGitHubApps(queryClient),
   });
 
   function submit() {
@@ -79,7 +75,15 @@ export function CreateForm({
     const found = validateSetup(draft, language);
     if (found.account) document.getElementById("app-account")?.focus();
     else if (found.address) document.getElementById("setup-address")?.focus();
-    else start.mutate();
+    else {
+      start.mutate(undefined, {
+        // Here, not in the mutation: whoever left this form meanwhile isn't taken to GitHub.
+        onSuccess: (setup) => {
+          onLeave?.();
+          openOnGitHub(setup);
+        },
+      });
+    }
   }
 
   return (

@@ -44,6 +44,8 @@ class GitHubAppInstallationPage(Dto):
 
     url: str
     """The page: it installs the app, or changes the repositories it may read."""
+    installed: bool
+    """Whether the app is installed on the library's repository now, and not paused there."""
 
 
 class AppRepositoryOut(Dto):
@@ -97,6 +99,9 @@ class AppInstallationOut(Dto):
 
     installed: bool
     """Whether `app` is installed on the repository; that it can read there, a check tells."""
+    suspended: bool = False
+    """`app` is installed there, but someone paused it on GitHub: it reads nothing until it is
+    resumed on `page`. `installed` is false then."""
     app: str | None = None
     """The name of the app installed there, or of the one that belongs to the repository's owner;
     null: a new app is needed, in the owner's account.

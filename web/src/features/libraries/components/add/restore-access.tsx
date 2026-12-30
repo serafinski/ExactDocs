@@ -3,10 +3,10 @@ import { type ReactNode, useRef, useState } from "react";
 import { appReads, useGitHubApps } from "@/shared/lib/github-app/queries";
 import { useMessages } from "@/shared/lib/i18n";
 import { Button } from "@/shared/ui/button";
-import { useAppPlace } from "../hooks/use-app-place";
-import { addMessages } from "../messages/add";
-import { appAddress, type ConnectInPlace, connectFor } from "../model/connect-app";
-import { AppSteps } from "./add/app-steps";
+import { useAppPlace } from "../../hooks/use-app-place";
+import { appStepsMessages } from "../../messages/app-steps";
+import { appAddress, type ConnectInPlace, connectFor } from "../../model/connect-app";
+import { AppSteps } from "./app-steps";
 
 /**
  * For an instance admin, on the page of a library that is read with a GitHub App: nothing while an
@@ -29,7 +29,7 @@ export function RestoreAccess({
   connectApp: (props: ConnectInPlace) => ReactNode;
   onResync: () => void;
 }) {
-  const t = useMessages(addMessages).restore;
+  const t = useMessages(appStepsMessages).restore;
   const url = appAddress(source);
   const { place, asking } = useAppPlace(url, true);
   const gitHubs = useGitHubApps(true);

@@ -107,10 +107,10 @@ def read_router(
 
     @router.get("/jobs/latest", name="list_latest_jobs")
     async def latest() -> LatestJobs:
-        """List the newest job of every library version, in one call (no per-library requests).
+        """List the newest import or refresh of every library version, in one call.
 
         Returns:
-            The newest job of each (library, version).
+            That job of each (library, version).
         """
         return await list_latest_jobs()
 

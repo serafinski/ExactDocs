@@ -201,7 +201,7 @@ form shows two ways side by side under **How ExactDocs reads it**: **GitHub App*
 
 Under **GitHub App**, three steps lead to the repository: connect the app, install it, check. The form
 asks GitHub how far you are, for the address you typed, and again whenever you come back from GitHub. An
-app that was uninstalled or deleted there is noticed at once.
+app that was uninstalled, suspended or deleted there is noticed at once.
 
 1. **Connect the app.** Ticked when the instance has an app of the repository's owner. If not, or when
    GitHub no longer has that app, the form connects one right there:
@@ -211,7 +211,7 @@ app that was uninstalled or deleted there is noticed at once.
     - Or choose **I already have an app** and give its client ID and private key.
 2. **Install it.** Ticked when the app is installed on this repository. If not, **Install on GitHub**
    opens the app's installation page in a new tab. Install it there and come back: the form keeps what
-   you typed.
+   you typed. For an app someone suspended there, the button is **Unsuspend on GitHub**.
 3. **Check.** Choose **Check repository**.
 
 You can switch to **Access token** at any time. Everyone else, and every other address, gets the box for a
@@ -222,7 +222,8 @@ To move a library that has a token or a deploy key to the app, an instance admin
 GitHub App…** under **Repository access** in its settings. The app is tried on the repository first;
 then the stored token or key is deleted, and the versions are kept.
 
-When no app reads a library's repository any more, its **Repository access** says so and shows an
+When no app reads a library's repository any more, also when the app was only uninstalled or suspended on
+GitHub, its **Repository access** says so without waiting for a sync to fail, and shows an
 instance admin the same steps, ending with **Re-sync now**: connect an app, install it, sync. GitHub leads
 back to the library after each. The libraries list (**No access**), **Re-sync**, and the add form when
 the repository is added again all link there. Everyone else sees what is wrong and that an admin can fix it.

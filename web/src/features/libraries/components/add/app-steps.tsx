@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
 import { InstallLink } from "@/shared/ui/github-app/install-link";
 import { addMessages } from "../../messages/add";
+import { appStepsMessages } from "../../messages/app-steps";
 import { type AppPlace, ownerAndName } from "../../model/add-library";
 
 type State = "done" | "current" | "upcoming";
@@ -107,7 +108,7 @@ function currentStep(connected: boolean, { read, install, place }: Where) {
 
 /** What the first step says: which app reads the repository, or why one has to be connected. */
 function useConnectHint(connected: boolean, { url, place, another }: Where) {
-  const t = useMessages(addMessages).appSteps.connect;
+  const t = useMessages(appStepsMessages).appSteps.connect;
   if (connected) return place?.app ?? t.done;
   if (place?.lost) {
     return place.lost_because === "deleted" ? t.deleted(place.lost) : t.refused(place.lost);
@@ -118,12 +119,13 @@ function useConnectHint(connected: boolean, { url, place, another }: Where) {
 
 /** What the second step says to do, or that it is done. */
 function useInstallHint(connected: boolean, current: number, where: Where) {
-  const t = useMessages(addMessages).appSteps.install;
+  const t = useMessages(appStepsMessages).appSteps.install;
   const name = ownerAndName(where.url)?.name;
   if (current > 2) return t.done;
   if (!name) return t.anyHint;
   if (!connected) return t.hint(name);
   if (where.asking) return t.asking;
+  if (where.place?.suspended) return t.paused;
   return where.place ? `${t.missing} ${t.hint(name)}` : t.unknown;
 }
 
@@ -142,7 +144,7 @@ export function AppSteps({
   /** The third step where it is not the add form's check: its words, and its button once it is due. */
   last?: { title: string; hint: string; action: ReactNode };
 }) {
-  const t = useMessages(addMessages).appSteps;
+  const t = useMessages(appStepsMessages).appSteps;
   const connected = connect === undefined;
   const current = currentStep(connected, where);
   const stateOf = (step: number): State =>
@@ -158,7 +160,7 @@ export function AppSteps({
           {current === 2 && page && (
             <InstallLink
               href={page}
-              label={t.install.button}
+              label={where.place?.suspended ? t.install.resume : t.install.button}
               className={buttonVariants({ variant: "outline", size: "sm" })}
             />
           )}

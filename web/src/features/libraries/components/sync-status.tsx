@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, CircleX, KeyRound, ListChecks, RefreshCw, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleX, ListChecks, RefreshCw, TriangleAlert } from "lucide-react";
 import { useContext, useId, useState } from "react";
 import { lostAccess } from "@/shared/lib/github-app/refusals";
 import { useLanguage, useMessages } from "@/shared/lib/i18n";
@@ -24,6 +24,7 @@ import type { SyncState } from "../hooks/use-libraries";
 import { listMessages } from "../messages/list";
 import { explainReimport, type LatestJob } from "../model/library";
 import { CancelJob } from "./cancel-job";
+import { NoAccess } from "./progress/no-access";
 
 /*
  * The Sync column of the libraries table: what the newest job of each version says, as a state
@@ -194,45 +195,6 @@ function Failed({ job, failures }: { job: LatestJob; failures: number }) {
         <span className="font-mono text-small text-muted-foreground">{job.error_code}</span>
       )}
     </span>
-  );
-}
-
-/** Synced once, but nothing reads the repository any more: the badge says why and where to fix it. */
-function NoAccess({ library }: { library: string }) {
-  const t = useMessages(listMessages).sync;
-  const [, owner = "", repo = ""] = library.split("/");
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-mx-2 h-auto min-h-11 gap-x-1.5 px-2 py-1 data-[state=open]:bg-accent fine:min-h-8"
-        >
-          <StateBadge state="no_access" label={t.noAccess} />
-          <ChevronDown
-            aria-hidden="true"
-            className="text-muted-foreground transition-transform duration-(--dur-fast) ease-(--ease-out) in-data-[state=open]:rotate-180 motion-reduce:transition-none"
-          />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-96 max-w-[calc(100vw-2rem)] text-body"
-        aria-label={t.noAccessOf(library)}
-      >
-        <p>{t.noAccessBody}</p>
-        <Link
-          to="/libraries/$owner/$repo/settings"
-          params={{ owner, repo }}
-          hash="access-heading"
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-3")}
-        >
-          <KeyRound aria-hidden="true" />
-          {t.noAccessSettings}
-        </Link>
-      </PopoverContent>
-    </Popover>
   );
 }
 

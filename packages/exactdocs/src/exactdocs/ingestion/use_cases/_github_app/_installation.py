@@ -41,6 +41,7 @@ class CheckAppInstallationUseCase:
             )
         return AppInstallationOut(
             installed=found.installed,
+            suspended=found.suspended,
             app=found.app.name,
             page=found.installation_page,
         )

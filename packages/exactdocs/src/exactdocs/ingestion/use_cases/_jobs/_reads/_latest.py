@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 
 from exactdocs.ingestion.dtos import LatestJob, LatestJobs
-from exactdocs.ingestion.kinds import IMPORT_KINDS
 from exactdocs.ingestion.ports.driven import AccessPolicy, JobRepository
 from exactdocs.ingestion.use_cases._github_app._lost import LostLibraries
 from exactdocs.ingestion.use_cases._jobs._reads._cancellable import cancellable_ids
@@ -28,8 +27,7 @@ class ListLatestJobsUseCase:
             cannot be read any more.
         """
         # ponytail: not paged; one row per imported version, fine until thousands exist.
-        # Only imports are syncs; a collection job has no version and is no state of a library.
-        latest = [job for job in await self.jobs.list_latest() if job.kind in IMPORT_KINDS]
+        latest = await self.jobs.list_latest()
         readable = await self.access.readable([job.library for job in latest])
         shown = [job for job in latest if job.library.casefold() in readable]
         cancellable = await cancellable_ids(self.access, shown)

@@ -31,3 +31,12 @@ export function useAppPlace(rawUrl: string, wanted: boolean): Placed {
   const place = whole && settled === url ? data : undefined;
   return { place, asking: whole && !place && !(isError && settled === url) };
 }
+
+/** Runs `then` in the render that first knows the app is installed; it may set state. */
+export function useWhenInstalled(place: AppPlace | undefined, then: () => void) {
+  const installed = place?.installed === true;
+  const [was, setWas] = useState(installed);
+  if (installed === was) return;
+  setWas(installed);
+  if (installed) then();
+}

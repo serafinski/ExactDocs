@@ -96,6 +96,17 @@ class LostGitHubApp(StrEnum):
     """GitHub does not accept its key."""
 
 
+class AppStanding(StrEnum):
+    """Where a GitHub App stands with one repository."""
+
+    INSTALLED = "installed"
+    """It reads the repository."""
+    SUSPENDED = "suspended"
+    """It is installed there, and someone paused it: GitHub gives it no token."""
+    ABSENT = "absent"
+    """It is not installed there."""
+
+
 class GitTransport(StrEnum):
     """How git reaches a repository: the schemes ``RepositoryUrl.parse`` accepts."""
 

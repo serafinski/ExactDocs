@@ -1889,7 +1889,7 @@ export interface paths {
         };
         /**
          * List Latest Jobs
-         * @description List the newest job of every library version, in one call (no per-library requests).
+         * @description List the newest import or refresh of every library version, in one call.
          */
         readonly get: operations["ingestion-list_latest_jobs"];
         readonly put?: never;
@@ -3012,6 +3012,13 @@ export interface components {
              * @description Whether `app` is installed on the repository; that it can read there, a check tells.
              */
             readonly installed: boolean;
+            /**
+             * Suspended
+             * @description `app` is installed there, but someone paused it on GitHub: it reads nothing until it is
+             *     resumed on `page`. `installed` is false then.
+             * @default false
+             */
+            readonly suspended: boolean;
             /**
              * App
              * @description The name of the app installed there, or of the one that belongs to the repository's owner;
@@ -4419,6 +4426,11 @@ export interface components {
              * @description The page: it installs the app, or changes the repositories it may read.
              */
             readonly url: string;
+            /**
+             * Installed
+             * @description Whether the app is installed on the library's repository now, and not paused there.
+             */
+            readonly installed: boolean;
         };
         /**
          * GitHubAppOrigin

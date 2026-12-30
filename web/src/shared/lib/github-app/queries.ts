@@ -31,8 +31,12 @@ export async function refreshGitHubApps(queryClient: QueryClient): Promise<void>
   ]);
 }
 
-/** The page; without one, whether the app was deleted on GitHub or no app fits the library. */
-type InstallationPage = { url: string } | { url: null; why: "gone" | "none" };
+/**
+ * The page, and whether the app is installed on the repository now or only can be; without a page,
+ * whether the app was deleted on GitHub or no app fits the library.
+ */
+type InstallationPage =
+  components["schemas"]["GitHubAppInstallationPage"] | { url: null; why: "gone" | "none" };
 
 const seg = encodeURIComponent;
 

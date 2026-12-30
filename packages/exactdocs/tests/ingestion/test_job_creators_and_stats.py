@@ -32,6 +32,7 @@ from exactdocs.ingestion.errors import InvalidStatsRangeError
 from exactdocs.ingestion.kinds import JOB_KINDS, JobKind, JobState, SyncState
 from exactdocs.ingestion.models import Job, JobDayCount, JobId, Person, RefKind, VersionOrigin
 from exactdocs.ingestion.module._absent._no_github_app import NoGitHubApp
+from exactdocs.ingestion.module._absent._stores._no_known_libraries import NoKnownLibraries
 from exactdocs.ingestion.ports import JobRepository
 from exactdocs.ingestion.use_cases import (
     EnqueueJobUseCase,
@@ -40,6 +41,7 @@ from exactdocs.ingestion.use_cases import (
     ListLibrariesInSyncStatesUseCase,
 )
 from exactdocs.ingestion.use_cases._github_app._lost import LostLibraries
+from exactdocs.ingestion.use_cases._github_app._owners import RepositoryOwners
 from library_access import FakeAccess
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -390,7 +392,11 @@ async def test_only_readable_libraries_in_the_states_asked_for_are_named() -> No
     use_case = ListLibrariesInSyncStatesUseCase(
         jobs=jobs,
         access=_Reads("/acme/a", "/acme/c"),
-        lost=LostLibraries(github_app=NoGitHubApp(), vault=InMemoryCredentialVault()),
+        lost=LostLibraries(
+            github_app=NoGitHubApp(),
+            vault=InMemoryCredentialVault(),
+            owners=RepositoryOwners(known=NoKnownLibraries()),
+        ),
     )
 
     failed = await use_case(SyncStatesQuery(states=[SyncState.FAILED]))

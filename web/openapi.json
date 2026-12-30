@@ -12572,7 +12572,7 @@
           "ingestion"
         ],
         "summary": "List Latest Jobs",
-        "description": "List the newest job of every library version, in one call (no per-library requests).",
+        "description": "List the newest import or refresh of every library version, in one call.",
         "operationId": "ingestion-list_latest_jobs",
         "responses": {
           "200": {
@@ -16177,6 +16177,12 @@
             "title": "Installed",
             "description": "Whether `app` is installed on the repository; that it can read there, a check tells."
           },
+          "suspended": {
+            "type": "boolean",
+            "title": "Suspended",
+            "description": "`app` is installed there, but someone paused it on GitHub: it reads nothing until it is\nresumed on `page`. `installed` is false then.",
+            "default": false
+          },
           "app": {
             "anyOf": [
               {
@@ -18445,12 +18451,18 @@
             "type": "string",
             "title": "Url",
             "description": "The page: it installs the app, or changes the repositories it may read."
+          },
+          "installed": {
+            "type": "boolean",
+            "title": "Installed",
+            "description": "Whether the app is installed on the library's repository now, and not paused there."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "url"
+          "url",
+          "installed"
         ],
         "title": "GitHubAppInstallationPage",
         "description": "Where on GitHub people install an app."

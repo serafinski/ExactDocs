@@ -20,18 +20,10 @@ import {
   validateUrl,
 } from "../model/add-library";
 import { forgetAddress, keptAddress } from "../model/kept-address";
+import { firstMistake } from "./first-mistake";
+import { useWhenInstalled } from "./use-app-place";
 import { useOlderVersions, usePreview } from "./use-preview";
 import { usePrivateAccess } from "./use-private-access";
-
-/** Focus goes to the first mistake, in the order the form reads. */
-function firstMistake(form: { id?: string | undefined; paths?: string | undefined }) {
-  const target =
-    (form.id && "library-id") ||
-    (form.paths && "include") ||
-    document.querySelector<HTMLElement>("[data-rules] [aria-invalid=true]")?.id ||
-    "add-rule";
-  return document.getElementById(target);
-}
 
 /**
  * The add form's fields, refusals and requests: the check, then the add. An `operator` (instance
@@ -112,15 +104,11 @@ export function useAddForm(language: Language, operator: boolean) {
   const older = useOlderVersions();
 
   // Installed since the check was refused for it: nothing is left to fix.
-  const installed = access.place?.installed === true;
-  const [wasInstalled, setWasInstalled] = useState(installed);
-  if (installed !== wasInstalled) {
-    setWasInstalled(installed);
-    if (installed && install) {
-      setErrors({ ...errors, credential: undefined });
-      setInstall(false);
-    }
-  }
+  useWhenInstalled(access.place, () => {
+    if (!install) return;
+    setErrors({ ...errors, credential: undefined });
+    setInstall(false);
+  });
 
   const unavailable = useCallback(() => setChoice({ kind: "other" }), []);
   const clear = (field: AddField) => setErrors((e) => ({ ...e, [field]: undefined }));

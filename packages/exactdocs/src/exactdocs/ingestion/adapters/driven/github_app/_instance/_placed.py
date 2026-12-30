@@ -8,7 +8,9 @@ from exactdocs.ingestion.adapters.driven.github_app._reader import GitHubAppRead
 from exactdocs.ingestion.errors import (
     GitHubAppGoneError,
     GitHubAppRefusedError,
+    GitHubUnavailableError,
 )
+from exactdocs.ingestion.kinds import AppStanding
 from exactdocs.ingestion.models import GitHubAppMatch, GitHubAppProfile, RepositoryUrl
 
 
@@ -20,8 +22,10 @@ class Placed:
     """The app."""
     app: GitHubAppProfile | None = None
     """What GitHub says of it; None: it does not work any more."""
-    installed: bool = False
+    standing: AppStanding = AppStanding.ABSENT
     """Whether it is installed on the repository."""
+    unknown: bool = False
+    """GitHub could not say anything of it now: it may be the one that reads the repository."""
     deleted: bool = False
     """It was deleted on GitHub; False without ``app``: GitHub refuses its key."""
 
@@ -39,10 +43,12 @@ class Placed:
         client_id = reader.api.client_id
         try:
             app = await reader.ask()
-            installed = await reader.is_installed(repository)
+            standing = await reader.standing(repository)
         except (GitHubAppGoneError, GitHubAppRefusedError) as lost:
             return cls(client_id=client_id, deleted=isinstance(lost, GitHubAppGoneError))
-        return cls(client_id=client_id, app=app, installed=installed)
+        except GitHubUnavailableError:
+            return cls(client_id=client_id, unknown=True)
+        return cls(client_id=client_id, app=app, standing=standing)
 
     @staticmethod
     def match(
@@ -56,21 +62,33 @@ class Placed:
             known: What the instance knows of its apps, by client ID.
 
         Returns:
-            The app installed on it; else the owner's, to install or, when it is lost, to
-            replace.
+            The app installed on it; else the one paused there; else the owner's, to install or,
+            when it is lost, to replace.
+
+        Raises:
+            GitHubUnavailableError: None reads it as far as GitHub said, and it could not say so
+                of one that may.
         """
         for place in found:
-            if place.app is not None and place.installed:
+            if place.app is not None and place.standing is AppStanding.INSTALLED:
                 return GitHubAppMatch(app=place.app, installed=True)
+        silent = [
+            place
+            for place in found
+            if (app := known.get(place.client_id)) is not None
+            and place.app is None
+            and (app.owner is None or app.belongs_to(owner))
+        ]
+        if any(place.unknown for place in silent):
+            raise GitHubUnavailableError
+        for place in found:
+            if place.app is not None and place.standing is AppStanding.SUSPENDED:
+                return GitHubAppMatch(app=place.app, suspended=True)
         for place in found:
             if place.app is not None and place.app.belongs_to(owner):
                 return GitHubAppMatch(app=place.app)
-        for place in found:
-            app = known.get(place.client_id)
-            if (
-                place.app is None
-                and app is not None
-                and (app.owner is None or app.belongs_to(owner))
-            ):
-                return GitHubAppMatch(lost=app, deleted=place.deleted)
+        for place in silent:
+            return GitHubAppMatch(lost=known[place.client_id], deleted=place.deleted)
+        if any(place.unknown for place in found):
+            raise GitHubUnavailableError
         return GitHubAppMatch()

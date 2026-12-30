@@ -8,7 +8,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import type { AppRepositories, GitHubApp } from "../api/github-app";
 import { REPOSITORIES_SHOWN } from "../constants";
 import { useAppRepositories } from "../hooks/use-app-repositories";
-import { messages } from "../messages";
+import { repositoryMessages } from "../messages/repositories";
 import { explainApp } from "../model/app";
 
 type Installation = AppRepositories["installations"][number];
@@ -24,7 +24,7 @@ function Row({
   repository: Repository;
   onAdd: (url: string, isPrivate: boolean) => void;
 }) {
-  const t = useMessages(messages).repositories;
+  const t = useMessages(repositoryMessages).repositories;
   const { name, url, library, private: isPrivate } = repository;
   const [, owner = "", repo = ""] = (library ?? "").split("/");
   const action = buttonVariants({ variant: "ghost", size: "sm" });
@@ -58,7 +58,7 @@ function OnAccount({
   named: boolean;
   onAdd: (url: string, isPrivate: boolean) => void;
 }) {
-  const t = useMessages(messages).repositories;
+  const t = useMessages(repositoryMessages).repositories;
   const [all, setAll] = useState(false);
   const { account, page, every_repository, suspended, total, repositories } = installation;
   const shown = all ? repositories : repositories.slice(0, REPOSITORIES_SHOWN);
@@ -117,7 +117,7 @@ export function RepositoriesOfApp({
   onAdd: (url: string, isPrivate: boolean) => void;
 }) {
   const language = useLanguage();
-  const t = messages[language].repositories;
+  const t = repositoryMessages[language].repositories;
   const { data, error } = useAppRepositories(app.client_id);
   if (!data) {
     if (error) return <p className="text-body">{explainApp(error, language)}</p>;

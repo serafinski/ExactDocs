@@ -60,17 +60,43 @@ class AppLibrary:
     access: GitHubAppAccess
     """What it stores of the app."""
 
-    def may_be_read_with(self, app: GitHubAppProfile) -> bool:
-        """Say whether an app may read it, without asking GitHub.
+    def is_read_with(self, app: GitHubAppProfile) -> bool:
+        """Say whether an app is the one the library was read with.
 
         Args:
             app: One of the instance's apps.
 
         Returns:
-            Whether it is the app the library was read with, or one that belongs to the account in
-            the library's ID. An app whose account is not known may.
+            Whether it is, on the same GitHub and with a key that opens.
         """
-        if not app.readable or urlsplit(app.base_url).hostname != urlsplit(self.scope).hostname:
-            return False
-        owner = self.library.split("/")[1]
-        return app.client_id == self.access.client_id or app.owner is None or app.belongs_to(owner)
+        return app.client_id == self.access.client_id and self._is_within_reach_of(app)
+
+    def may_be_read_with(self, app: GitHubAppProfile, owner: str | None) -> bool:
+        """Say whether an app may read it, without asking GitHub.
+
+        Args:
+            app: One of the instance's apps.
+            owner: The account that owns its repository, which its ID need not name; None: not
+                known.
+
+        Returns:
+            Whether it is the app the library was read with, or one that belongs to ``owner``. An
+            app may as well when either account is not known.
+        """
+        return self._is_within_reach_of(app) and (
+            app.client_id == self.access.client_id
+            or app.owner is None
+            or owner is None
+            or app.belongs_to(owner)
+        )
+
+    def _is_within_reach_of(self, app: GitHubAppProfile) -> bool:
+        """Say whether an app works, on the GitHub the library's repository is on.
+
+        Args:
+            app: One of the instance's apps.
+
+        Returns:
+            Whether it does.
+        """
+        return app.readable and urlsplit(app.base_url).hostname == urlsplit(self.scope).hostname

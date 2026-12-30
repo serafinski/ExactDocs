@@ -26,6 +26,7 @@
     "openapi.paths./api/v1/github-apps/setups/finish",
     "openapi.paths./api/v1/github-apps/{client_id}",
     "openapi.paths./api/v1/github-apps/{client_id}/repositories",
+    "openapi.paths./api/v1/jobs/latest.get.description",
     "openapi.paths./api/v1/libraries.get.parameters[7].description",
     "openapi.paths./api/v1/libraries.get.parameters[7].schema.anyOf[0].items.enum",
     "openapi.paths./api/v1/libraries.get.parameters[7].schema.description",
@@ -34,5 +35,5 @@
     "openapi_bytes",
     "resources.exactdocs/src/exactdocs/bootstrap/migrations/versions/20261230_4d8f2b6c91ae_ingestion_github_app.py"
   ],
-  "sha256": "2bf949ca6b6923ddcda39f7a9437cdf12f2b3be5a93bd0a4bd2b8dae0bdd03e6"
+  "sha256": "33ed1066e8e3fc876da79ce5ebb55fd78460471165fc4097484074cbebebc850"
 }

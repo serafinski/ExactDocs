@@ -36,17 +36,25 @@ interface Props {
 }
 
 /**
- * The app was refused the last time, or (`gone`) no connected app can read the repository now: say
- * so, and where that is changed.
+ * The app was refused the last time or isn't installed now, or (`gone`) no connected app can read
+ * the repository: say so, and where that is changed. A re-sync is due once an app reads it again.
  */
-function LostAccess({ library, gone }: { library: string; gone: boolean }) {
+function LostAccess({
+  library,
+  gone,
+  unread,
+}: {
+  library: string;
+  gone: boolean;
+  unread: boolean;
+}) {
   const t = useMessages(accessMessages);
   return (
     <p className="mt-3 flex items-start gap-2 rounded-md bg-destructive-soft px-3 py-2.5 text-body font-medium text-destructive-ink">
       <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {gone ? t.gone : t.lost} <GitHubAppInstallLink library={library} />{" "}
-        {!gone && (
+        {!unread && (
           <a href={SYNC_SECTION} className="underline underline-offset-2">
             {t.toSync}
           </a>
@@ -154,7 +162,7 @@ export function AccessSection({
   const t = useMessages(accessMessages);
   const { sections } = useMessages(pageMessages);
   const heading = useRef<HTMLHeadingElement>(null);
-  const { access, byApp, gone } = useAppAccess(owner, repo);
+  const { access, byApp, gone, unread } = useAppAccess(owner, repo);
   const stored = access.data;
   const lastJob = useQuery({ ...lostAccessQueryOptions(owner, repo), enabled: byApp }).data;
   const lost = refused ?? Boolean(lastJob);
@@ -171,8 +179,8 @@ export function AccessSection({
         {stored && <p className="text-body">{t.readWith[wayOf(stored)]}</p>}
       </AccessGate>
       {byApp && operator && restore(lost)}
-      {byApp && !operator && (gone || lost) && (
-        <LostAccess library={`/${owner}/${repo}`} gone={gone} />
+      {byApp && !operator && (unread || lost) && (
+        <LostAccess library={`/${owner}/${repo}`} gone={gone} unread={unread} />
       )}
       <SwitchToApp
         owner={owner}

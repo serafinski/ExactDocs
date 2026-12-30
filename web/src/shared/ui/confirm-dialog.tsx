@@ -1,4 +1,3 @@
-import { ExternalLink, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { control, controlHeight } from "@/shared/config/recipes";
 import { common, useMessages } from "@/shared/lib/i18n";
@@ -11,7 +10,7 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "./alert-dialog";
-import { Button, buttonVariants } from "./button";
+import { ConfirmAction } from "./confirm-dialog/confirm-action";
 import { useReturnFocus } from "./dialog";
 import { FormAlert } from "./form-alert";
 import { messages } from "./messages";
@@ -100,7 +99,6 @@ function ConfirmShell({
   initialFocus,
 }: Shell) {
   const c = useMessages(common);
-  const t = useMessages(messages).githubApp;
   const alertId = useId();
   const blocked = !armed || pending;
   const focus = useReturnFocus({
@@ -150,40 +148,15 @@ function ConfirmShell({
             <AlertDialogCancel aria-disabled={pending || undefined}>
               {cancelLabel ?? c.cancel}
             </AlertDialogCancel>
-            {confirmHref ? (
-              <a
-                href={confirmHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={onSubmit}
-                className={cn(buttonVariants({ variant: "default" }), "min-w-32")}
-              >
-                {confirmLabel}
-                <ExternalLink aria-hidden="true" data-icon-motion="out" />
-                <span className="sr-only">{t.newTab}</span>
-              </a>
-            ) : (
-              <Button
-                type="submit"
-                variant={tone === "destructive" ? "destructive-solid" : "default"}
-                pending={pending}
-                aria-disabled={blocked || undefined}
-                className={cn(
-                  "min-w-32",
-                  // Not armed yet (typed confirmation): a neutral, readable button that is clearly
-                  // not ready. The colour arrives with the matching text.
-                  !armed &&
-                    "aria-disabled:cursor-not-allowed aria-disabled:bg-secondary aria-disabled:text-muted-foreground aria-disabled:ring-1 aria-disabled:ring-border aria-disabled:ring-inset aria-disabled:hover:bg-secondary",
-                )}
-              >
-                {icon === undefined && tone === "destructive" ? (
-                  <Trash2 aria-hidden="true" data-icon-motion="warn" />
-                ) : (
-                  icon
-                )}
-                {confirmLabel}
-              </Button>
-            )}
+            <ConfirmAction
+              href={confirmHref}
+              label={confirmLabel}
+              tone={tone}
+              icon={icon}
+              armed={armed}
+              pending={pending}
+              onOpen={onSubmit}
+            />
           </AlertDialogFooter>
         </form>
       </AlertDialogContent>

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from exactdocs.ingestion.ports.driven import CredentialVault, GitHubApp
+from exactdocs.ingestion.use_cases._github_app._owners import RepositoryOwners
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -17,6 +18,8 @@ class LostLibraries:
     """The instance's GitHub Apps."""
     vault: CredentialVault
     """Knows which libraries are read with them."""
+    owners: RepositoryOwners
+    """Knows whose repositories those are."""
 
     async def ids(self) -> frozenset[str]:
         """Name them.
@@ -28,8 +31,11 @@ class LostLibraries:
         if not read_by_apps:
             return frozenset()
         apps = await self.github_app.describe()
+        orphans = [read for read in read_by_apps if not any(read.is_read_with(app) for app in apps)]
+        owners = await self.owners.of([read.library for read in orphans])
         return frozenset(
-            read.library.casefold()
-            for read in read_by_apps
-            if not any(read.may_be_read_with(app) for app in apps)
+            library
+            for read in orphans
+            if (library := read.library.casefold())
+            and not any(read.may_be_read_with(app, owners.get(library)) for app in apps)
         )

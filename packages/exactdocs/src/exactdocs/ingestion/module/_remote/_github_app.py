@@ -24,6 +24,7 @@ from exactdocs.ingestion.use_cases import (
     RemoveGitHubAppUseCase,
     StartGitHubAppSetupUseCase,
 )
+from exactdocs.ingestion.use_cases._github_app._owners import RepositoryOwners
 from exactdocs_kernel import Clock
 
 
@@ -62,7 +63,11 @@ class GitHubAppPorts:
         app = fallbacks.github_app
         store = stores.github_app_store or absent
         registrar = stores.github_app_registrar or absent
-        list_github_apps = ListGitHubAppsUseCase(github_app=app, vault=fallbacks.vault)
+        list_github_apps = ListGitHubAppsUseCase(
+            github_app=app,
+            vault=fallbacks.vault,
+            owners=RepositoryOwners(known=fallbacks.known_libraries),
+        )
         return cls(
             check_app_installation=CheckAppInstallationUseCase(github_app=app, registrar=registrar),
             connect_github_app=ConnectGitHubAppUseCase(

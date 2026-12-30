@@ -23,6 +23,7 @@ from exactdocs.ingestion.errors import (
     InvalidCredentialError,
     RepositoryAuthRequiredError,
 )
+from exactdocs.ingestion.kinds import AppStanding
 from exactdocs.ingestion.models import (
     AccessToken,
     Credential,
@@ -126,20 +127,22 @@ async def test_the_apps_page_is_on_its_own_github(
 async def test_whether_it_is_installed_is_asked_each_time_and_takes_no_token(
     github: FakeGitHubApp, app: GitHubAppReader
 ) -> None:
-    assert await app.is_installed(docs(github))
-    assert not await app.is_installed(docs(github, "acme/secret"))
-    assert not await app.is_installed(docs(github, "acme/unknown"))
+    assert await app.standing(docs(github)) is AppStanding.INSTALLED
+    assert await app.standing(docs(github, "acme/secret")) is AppStanding.ABSENT
+    assert await app.standing(docs(github, "acme/unknown")) is AppStanding.ABSENT
     github.rename("acme/docs", "acme/handbook")
-    assert await app.is_installed(docs(github))
+    assert await app.standing(docs(github)) is AppStanding.INSTALLED
+    github.suspended.add(7)
+    assert await app.standing(docs(github, "acme/handbook")) is AppStanding.SUSPENDED
     github.uninstall("acme/handbook")
-    assert not await app.is_installed(docs(github, "acme/handbook"))
+    assert await app.standing(docs(github, "acme/handbook")) is AppStanding.ABSENT
     assert github.issued == []
 
     with pytest.raises(InvalidCredentialError):
-        await app.is_installed(RepositoryUrl.parse("https://github.com/acme/docs"))
+        await app.standing(RepositoryUrl.parse("https://github.com/acme/docs"))
     github.deleted = True
     with pytest.raises(GitHubAppGoneError):
-        await app.is_installed(docs(github))
+        await app.standing(docs(github))
 
 
 async def test_a_token_is_kept_and_replaced_before_it_expires(

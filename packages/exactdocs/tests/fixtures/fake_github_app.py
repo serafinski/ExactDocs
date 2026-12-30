@@ -87,6 +87,8 @@ class FakeGitHubApp:
     """The installations someone paused."""
     taken: set[str] = field(default_factory=set)
     """The names of other people's apps, as in the address of their page."""
+    limited: set[str] = field(default_factory=set)
+    """The client IDs of the apps that asked too much: GitHub answers them later."""
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     """The server's time."""
     lifetime: timedelta = timedelta(hours=1)
@@ -241,6 +243,8 @@ class FakeGitHubApp:
     def _to_an_app(self, path: str, authorization: str, body: dict[str, Any]) -> Reply:
         """Answer a call that needs an app's proof."""
         client_id = self._proven(authorization)
+        if client_id in self.limited:
+            return HTTPStatus.FORBIDDEN, {"x-ratelimit-remaining": "0"}, {"message": "Rate limit"}
         if client_id == CLIENT_ID and self.deleted:
             return HTTPStatus.NOT_FOUND, {}, {"message": "Integration not found"}
         if client_id is None:
@@ -310,7 +314,7 @@ class FakeGitHubApp:
                 "account": {"login": owner, "type": self.kind_of(owner)},
                 "html_url": f"{self.url}/{settings}/installations/{number}",
                 "repository_selection": "selected",
-                "suspended_at": "2027-01-01T00:00:00Z" if number in self.suspended else None,
+                **self._paused(number),
             }
             for number in sorted(ids)
         ]
@@ -322,7 +326,12 @@ class FakeGitHubApp:
         found = self.repositories.get(name)
         if found is None or found.installation is None or found.app != client_id:
             return HTTPStatus.NOT_FOUND, {}, {"message": "Not Found"}
-        return HTTPStatus.OK, {}, {"id": found.installation}
+        return HTTPStatus.OK, {}, {"id": found.installation, **self._paused(found.installation)}
+
+    def _paused(self, installation: int) -> dict[str, str | None]:
+        """When someone paused an installation, as GitHub says it."""
+        paused = installation in self.suspended
+        return {"suspended_at": "2027-01-01T00:00:00Z" if paused else None}
 
     def _token(self, client_id: str, installation: int, body: dict[str, Any]) -> Reply:
         self.asked.append(body)
@@ -333,6 +342,8 @@ class FakeGitHubApp:
         }
         if not mine:
             return HTTPStatus.NOT_FOUND, {}, {"message": "Not Found"}
+        if installation in self.suspended:
+            return HTTPStatus.FORBIDDEN, {}, {"message": "This installation has been suspended"}
         names, ids = body.get("repositories"), body.get("repository_ids")
         chosen = {
             name: r

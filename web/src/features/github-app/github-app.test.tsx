@@ -210,6 +210,57 @@ describe("creating the app on GitHub", () => {
     expect(document.querySelector("input[name=manifest]")).toBeNull();
   });
 
+  it("goes to GitHub without waiting for anything else to load", async () => {
+    serve();
+    const answer = fetch;
+    let started = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        if (started) return new Promise<Response>(() => {});
+        started = init?.method === "POST";
+        return answer(url, init);
+      }),
+    );
+    renderPage();
+    await userEvent.click(await button("Continue on GitHub"));
+    await waitFor(() => expect(posted).toHaveLength(1));
+  });
+
+  it("leaves nobody for GitHub who left the form while the server was asked", async () => {
+    serve();
+    const answer = fetch;
+    let respond = () => {};
+    const held = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") await held;
+        return answer(url, init);
+      }),
+    );
+    const queryClient = new QueryClient();
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <TestRouter
+          pages={{
+            "/": () => (
+              <GitHubAppPage returned={{}} onReturnTaken={vi.fn()} onAddRepository={vi.fn()} />
+            ),
+          }}
+        />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await button("Continue on GitHub"));
+    await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+    unmount();
+    respond();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    expect(posted).toEqual([]);
+  });
+
   it("asks for a real organization name before anything is sent", async () => {
     const calls = serve();
     renderPage();

@@ -22,6 +22,7 @@ from exactdocs.ingestion.errors import (
     InvalidCredentialError,
     InvalidRepositoryUrlError,
 )
+from exactdocs.ingestion.kinds import AppStanding
 from exactdocs.ingestion.models import (
     AccessToken,
     GitHubAppAccess,
@@ -87,7 +88,8 @@ class GitHubAppReader:
             What the library stores: IDs, no secret.
         """
         self._check_host(repository)
-        installation, moved_to = await self._installation(repository)
+        found, moved_to = await self._installation(repository)
+        installation = number(found, "id")
         wanted = (
             {"repositories": [repository.owner_and_name[1]]}
             if moved_to is None
@@ -102,21 +104,22 @@ class GitHubAppReader:
         self._keep(access, issued)
         return access
 
-    async def is_installed(self, repository: RepositoryUrl) -> bool:
-        """Ask GitHub whether the app is installed on a repository.
+    async def standing(self, repository: RepositoryUrl) -> AppStanding:
+        """Ask GitHub whether the app is installed on a repository, and not paused there.
 
         Args:
             repository: The repository.
 
         Returns:
-            Whether it is.
+            Where it stands.
         """
         self._check_host(repository)
         try:
-            await self._installation(repository)
+            found, _ = await self._installation(repository)
         except GitHubAppNoAccessError:
-            return False
-        return True
+            return AppStanding.ABSENT
+        paused = found.get("suspended_at") is not None
+        return AppStanding.SUSPENDED if paused else AppStanding.INSTALLED
 
     async def issue(
         self, repository: RepositoryUrl, access: GitHubAppAccess, *, fresh: bool = False
@@ -146,7 +149,8 @@ class GitHubAppReader:
             repository_id, issued = await self._mint(access.installation_id, wanted)
         except GitHubAppNoAccessError:
             # Uninstalled; or installed again since, which gives it another ID.
-            installation, _ = await self._installation(repository)
+            found, _ = await self._installation(repository)
+            installation = number(found, "id")
             if installation == access.installation_id:
                 raise
             repository_id, issued = await self._mint(installation, wanted)
@@ -203,14 +207,16 @@ class GitHubAppReader:
         if not self.reads(repository):
             raise InvalidCredentialError(CredentialProblem.APP_HOST)
 
-    async def _installation(self, repository: RepositoryUrl) -> tuple[int, int | None]:
+    async def _installation(
+        self, repository: RepositoryUrl
+    ) -> tuple[Mapping[str, Any], int | None]:
         """Ask GitHub for the app's installation on a repository.
 
         Args:
             repository: The repository.
 
         Returns:
-            The installation's ID and, for a repository that was renamed, the repository's.
+            The installation and, for a repository that was renamed, the repository's ID.
 
         Raises:
             GitHubUnavailableError: GitHub redirects to anything but that repository's ID.
@@ -228,7 +234,7 @@ class GitHubAppReader:
             response = await self.api.call("GET", target)
             if response.is_redirect:
                 raise GitHubUnavailableError
-        return number(answered(response), "id"), moved_to
+        return answered(response), moved_to
 
     async def _mint(self, installation: int, wanted: Mapping[str, Any]) -> tuple[int, IssuedAccess]:
         """Exchange the app's key for a token that only reads one repository's contents.

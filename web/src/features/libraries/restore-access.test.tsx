@@ -8,6 +8,7 @@ import { appAddress } from "./model/connect-app";
 const INSTALL = "https://github.com/apps/docs-reader/installations/new";
 const NEEDS_ONE = {
   installed: false,
+  suspended: false,
   app: null,
   page: null,
   lost: null,
@@ -85,6 +86,14 @@ describe("the way back to a repository that no app reads any more", () => {
     expect(onResync).toHaveBeenCalledOnce();
     // It has not read anything yet: the steps stay until the page says so.
     expect(screen.getByRole("list")).toBeInTheDocument();
+  });
+
+  it("says when someone suspended the app, and links to where that is undone", async () => {
+    renderRestore({ place: { ...MISSING, suspended: true } });
+    const resume = await screen.findByRole("link", { name: /Unsuspend on GitHub/ });
+    expect(resume).toHaveAttribute("href", INSTALL);
+    expect(screen.getByText(/It is suspended there/)).toBeInTheDocument();
+    expect(screen.queryByText(/isn't installed there/)).toBeNull();
   });
 
   it("offers the sync when the app was refused last time and reads it again now", async () => {
