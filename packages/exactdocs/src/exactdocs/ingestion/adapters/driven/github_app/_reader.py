@@ -12,6 +12,7 @@ from exactdocs.ingestion.constants._secrets import MOVED_REPOSITORY, TOKEN_MARGI
 from exactdocs.ingestion.errors import (
     CredentialProblem,
     GitHubAppNoAccessError,
+    GitHubAppRefusedError,
     GitHubUnavailableError,
     InvalidCredentialError,
     InvalidRepositoryUrlError,
@@ -93,6 +94,24 @@ class GitHubAppReader:
             raise GitHubAppNoAccessError
         self._keep(access, issued)
         return issued
+
+    async def confirm(self, issued: IssuedAccess, access: GitHubAppAccess) -> bool:
+        """Ask GitHub, without a new token, which repository is at the address git just read.
+
+        Args:
+            issued: What git read with.
+            access: What ``connect`` returned.
+
+        Returns:
+            True for the library's own; False for another, a moved one or a refused token.
+        """
+        owner, name = (quote(part, safe="") for part in issued.repository.owner_and_name)
+        url = f"{self.api.api_url}/repos/{owner}/{name}"
+        try:
+            response = await self.api.call("GET", url, token=issued.token)
+        except GitHubAppNoAccessError, GitHubAppRefusedError:
+            return False
+        return not response.is_redirect and number(answered(response), "id") == access.repository_id
 
     def _check_host(self, repository: RepositoryUrl) -> None:
         """Refuse a repository that is not on the app's GitHub.

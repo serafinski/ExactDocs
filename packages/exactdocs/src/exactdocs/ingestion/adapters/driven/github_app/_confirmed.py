@@ -22,7 +22,8 @@ async def confirmed_read[T](
 
     A successful read proves nothing by itself. Git sends a token only when the host asks for
     one, and a public repository never asks: one that took the name of a renamed repository
-    would be read in its place. So GitHub is asked afterwards where the repository is, by ID.
+    would be read in its place. So GitHub is asked afterwards which repository is at
+    that address, with the same token: a large import reads too often for a new one each time.
 
     Args:
         app: Issues the tokens.
@@ -47,10 +48,9 @@ async def confirmed_read[T](
         except RepositoryAuthRequiredError, NotAGitRepositoryError:
             if attempt == READ_ATTEMPTS:
                 raise
-            # GitHub now says what is wrong, or a new token works.
-            issued = await app.issue(repository, credential, fresh=True)
-            continue
-        used, issued = issued, await app.issue(repository, credential, fresh=True)
-        if issued.repository == used.repository:
-            return result
+        else:
+            if await app.confirm(issued, credential):
+                return result
+        # GitHub now says what is wrong or where the repository is, or a new token works.
+        issued = await app.issue(repository, credential, fresh=True)
     raise GitHubUnavailableError

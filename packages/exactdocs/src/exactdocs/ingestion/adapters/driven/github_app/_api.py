@@ -1,4 +1,4 @@
-"""The two calls of GitHub's REST API the app makes, and what its answers mean."""
+"""The calls of GitHub's REST API the app makes, and what its answers mean."""
 
 import asyncio
 import logging
@@ -24,6 +24,7 @@ from exactdocs.ingestion.constants._secrets import (
     JWT_LIFETIME,
 )
 from exactdocs.ingestion.errors import GitHubUnavailableError
+from exactdocs.ingestion.models import AccessToken
 from exactdocs_kernel import Clock
 
 logger = logging.getLogger(__name__)
@@ -47,7 +48,12 @@ class GitHubAppApi:
     """Waits some seconds before a call is made again."""
 
     async def call(
-        self, method: str, url: str, *, body: Mapping[str, Any] | None = None
+        self,
+        method: str,
+        url: str,
+        *,
+        body: Mapping[str, Any] | None = None,
+        token: AccessToken | None = None,
     ) -> httpx2.Response:
         """Send a request, once more when GitHub is unreachable, fails or asks to wait briefly.
 
@@ -55,6 +61,7 @@ class GitHubAppApi:
             method: The HTTP method.
             url: The full address, under ``api_url``.
             body: The JSON body, if any.
+            token: Asks with this installation token; None: as the app itself.
 
         Returns:
             A success or a redirect.
@@ -67,7 +74,7 @@ class GitHubAppApi:
             wait: float | None = API_RETRY_SECONDS
             try:
                 response = await self.client.request(
-                    method, url, json=body, headers=self._headers(), follow_redirects=False
+                    method, url, json=body, headers=self._headers(token), follow_redirects=False
                 )
             except httpx2.HTTPError as error:
                 logger.warning(
@@ -88,11 +95,26 @@ class GitHubAppApi:
             await self.pause(wait)
         raise GitHubUnavailableError
 
-    def _headers(self) -> dict[str, str]:
-        """Prove to be the app: a JWT signed now, valid for a few minutes.
+    def _headers(self, token: AccessToken | None) -> dict[str, str]:
+        """Name the API's version and prove who asks.
+
+        Args:
+            token: An installation token; None: the app's own proof.
 
         Returns:
             The headers of a request.
+        """
+        return {
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self._proof() if token is None else token.token}",
+            "X-GitHub-Api-Version": API_VERSION,
+        }
+
+    def _proof(self) -> str:
+        """Prove to be the app.
+
+        Returns:
+            A JWT signed now, valid for a few minutes.
         """
         now = self.clock.now()
         claims = {
@@ -100,9 +122,4 @@ class GitHubAppApi:
             "exp": int((now + JWT_LIFETIME).timestamp()),
             "iss": self.client_id,
         }
-        token = jwt.encode({"alg": "RS256"}, claims, self.key, algorithms=["RS256"])
-        return {
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {token}",
-            "X-GitHub-Api-Version": API_VERSION,
-        }
+        return jwt.encode({"alg": "RS256"}, claims, self.key, algorithms=["RS256"])

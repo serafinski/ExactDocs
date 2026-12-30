@@ -3,7 +3,7 @@
 from typing import Never
 
 from exactdocs.ingestion.errors import GitHubAppNotConfiguredError
-from exactdocs.ingestion.models import GitHubAppAccess, RepositoryUrl
+from exactdocs.ingestion.models import GitHubAppAccess, IssuedAccess, RepositoryUrl
 
 
 class NoGitHubApp:
@@ -35,4 +35,17 @@ class NoGitHubApp:
             GitHubAppNotConfiguredError: Always.
         """
         del repository, access, fresh
+        raise GitHubAppNotConfiguredError
+
+    async def confirm(self, issued: IssuedAccess, access: GitHubAppAccess) -> Never:
+        """Refuse: there is no app.
+
+        Args:
+            issued: What git read with.
+            access: What the library stores.
+
+        Raises:
+            GitHubAppNotConfiguredError: Always.
+        """
+        del issued, access
         raise GitHubAppNotConfiguredError

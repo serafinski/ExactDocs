@@ -124,6 +124,25 @@ async def test_a_token_is_kept_and_replaced_before_it_expires(
     assert len(github.issued) == 2
 
 
+async def test_a_read_is_confirmed_with_the_token_it_used(
+    github: FakeGitHubApp, app: GitHubAppReader
+) -> None:
+    access = await app.connect(docs(github))
+    issued = await app.issue(docs(github), access)
+
+    assert [await app.confirm(issued, access) for _ in range(80)] == [True] * 80
+    assert len(github.issued) == 1  # a large import reads this often
+
+    github.rename("acme/docs", "acme/handbook")
+    assert not await app.confirm(issued, access)  # GitHub redirects the old name
+    del github.moved["acme/docs"]
+    assert not await app.confirm(issued, access)  # nothing has it
+    github.install("acme/docs", installation=None).public = True
+    assert not await app.confirm(issued, access)  # another repository has it
+    github.uninstall("acme/handbook")
+    assert not await app.confirm(issued, access)  # the token was revoked
+
+
 async def test_a_renamed_repository_is_followed_by_its_id(
     github: FakeGitHubApp, app: GitHubAppReader
 ) -> None:
@@ -348,6 +367,7 @@ class CountingApp:
 
     def __init__(self, *moves: str) -> None:
         self.count = 1
+        self.asked = 0
         self.moves = moves
 
     async def issue(
@@ -361,6 +381,12 @@ class CountingApp:
             token=AccessToken(token=f"t{self.count}"),
             expires_at=datetime.max.replace(tzinfo=UTC),
         )
+
+    async def confirm(self, issued: IssuedAccess, access: GitHubAppAccess) -> bool:
+        del access
+        self.asked += 1
+        at = self.moves[min(self.asked, len(self.moves) - 1)] if self.moves else None
+        return at is None or issued.repository.url == at
 
 
 ACCESS = GitHubAppAccess(installation_id=7, repository_id=1000)

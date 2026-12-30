@@ -16,8 +16,8 @@ from exactdocs.ingestion.models import (
     PathSelection,
     RepositoryUrl,
 )
-from exactdocs.ingestion.ports.driven._jobs import JobProgress
 from exactdocs.ingestion.ports.driven._repositories import GitRemote, RepositoryTree
+from exactdocs.ingestion.ports.driven._stored_jobs import JobProgress
 
 
 class Checkpoints(Protocol):

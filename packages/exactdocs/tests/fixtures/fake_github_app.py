@@ -131,6 +131,8 @@ class FakeGitHubApp:
         self.calls.append(f"{method} {path}")
         if self.next:
             return self.next.popleft()
+        if match := re.fullmatch(r"/repos/([^/]+/[^/]+)", path):
+            return self._repository(match[1].lower(), authorization.removeprefix("Bearer "))
         if not self._proves_the_app(authorization):
             return HTTPStatus.UNAUTHORIZED, {}, {"message": "A JSON web token could not be decoded"}
         if match := re.fullmatch(r"/repos/([^/]+/[^/]+)/installation", path):
@@ -138,9 +140,8 @@ class FakeGitHubApp:
         if match := re.fullmatch(r"/repositories/(\d+)/installation", path):
             names = [name for name, r in self.repositories.items() if r.id == int(match[1])]
             return self._installation(names[0])
-        if match := re.fullmatch(r"/app/installations/(\d+)/access_tokens", path):
-            return self._token(int(match[1]), body)
-        return HTTPStatus.NOT_FOUND, {}, {"message": "Not Found"}
+        match = re.fullmatch(r"/app/installations/(\d+)/access_tokens", path)
+        return self._token(int(match[1]) if match else 0, body)
 
     def _proves_the_app(self, authorization: str) -> bool:
         public = RSAKey.import_key(self.key.as_pem(private=False))
@@ -154,6 +155,18 @@ class FakeGitHubApp:
         return (
             claims["iss"] == CLIENT_ID and claims["iat"] <= now < claims["exp"] <= now + LONGEST_JWT
         )
+
+    def _repository(self, name: str, token: str) -> Reply:
+        """Describe a repository to an installation token that may see it."""
+        if token not in self.opens:
+            return HTTPStatus.UNAUTHORIZED, {}, {"message": "Bad credentials"}
+        if name in self.moved:
+            location = f"{self.url}{API}/repositories/{self.moved[name]}"
+            return HTTPStatus.MOVED_PERMANENTLY, {"Location": location}, {"message": "Moved"}
+        found = self.repositories.get(name)
+        if found is None or not (found.public or found.id in self.opens[token]):
+            return HTTPStatus.NOT_FOUND, {}, {"message": "Not Found"}
+        return HTTPStatus.OK, {}, {"id": found.id, "full_name": name}
 
     def _installation(self, name: str) -> Reply:
         if name in self.moved:

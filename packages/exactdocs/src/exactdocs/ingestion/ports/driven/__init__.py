@@ -4,13 +4,15 @@ Each module holds the ports of one topic; import them from this package.
 
 - ``_executors``: executor slots, and the jobs live in any process.
 - ``_imports``: what an import runs with: git's files, the chunker, its handler, steps and locks.
-- ``_jobs``: where jobs are stored, who queues and sees them, and what runs and reports them.
+- ``_jobs``: where jobs are stored, who queues and sees them, what runs them, and the
+  scheduled checks.
 - ``_libraries``: what ingestion asks of the catalog about libraries: IDs, settings, texts, tags,
   removal.
 - ``_markup``: converting other markups to Markdown, and reading the README.
-- ``_repositories``: the repository a library follows: refs, files, source, credential and
-  schedule.
+- ``_repositories``: the repository a library follows: refs, files, source, credential and the
+  GitHub App.
 - ``_secrets``: webhook secrets and deliveries, and the box that seals what is stored.
+- ``_stored_jobs``: reading stored jobs, and what a running one reports.
 - ``_versions``: what the catalog and retrieval store of a version: files, tags and chunks.
 """
 
@@ -29,7 +31,7 @@ from exactdocs.ingestion.ports.driven._imports import (
 )
 from exactdocs.ingestion.ports.driven._jobs import (
     AccessPolicy,
-    JobProgress,
+    AutoSyncStore,
     JobRepository,
     JobRunner,
     Requester,
@@ -55,7 +57,6 @@ from exactdocs.ingestion.ports.driven._markup import (
     ReadmeParser,
 )
 from exactdocs.ingestion.ports.driven._repositories import (
-    AutoSyncStore,
     CredentialVault,
     GitHubApp,
     GitRemote,
@@ -63,6 +64,7 @@ from exactdocs.ingestion.ports.driven._repositories import (
     RepositoryTree,
 )
 from exactdocs.ingestion.ports.driven._secrets import SecretBox, WebhookDeliveries, WebhookSecrets
+from exactdocs.ingestion.ports.driven._stored_jobs import JobProgress
 from exactdocs.ingestion.ports.driven._versions import (
     ChunkIndex,
     Collector,
