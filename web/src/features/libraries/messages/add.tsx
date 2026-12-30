@@ -29,6 +29,8 @@ export const addMessages = defineMessages(
       label: "Repository address",
       hint: "A git repository with Markdown docs.",
       openLibrary: (id: string) => `Open ${id}`,
+      takenLost: "No GitHub App reads it any more.",
+      restoreAccess: "Restore its access",
       hosts: {
         github: "GitHub",
         gitlab: "GitLab",
@@ -43,10 +45,50 @@ export const addMessages = defineMessages(
       hostKeyHint:
         "Compare it with the fingerprint your git host publishes before you add the library. If they differ, don't add it: someone may be in the middle.",
       private: "This repository is private",
+      way: "How ExactDocs reads it",
+      githubApp: "GitHub App",
+      githubAppHint:
+        "Nothing to paste, and nothing that expires. It reads only the repositories it is installed on.",
+      connectFirst: "Connect the GitHub App below first, or choose an access token.",
+      accessToken: "Access token",
+      accessTokenHint:
+        "You paste a token that can read this repository, and renew it when it expires.",
       privateNeedsAddress:
         "A private repository needs an https:// address (with an access token) or an ssh:// or git@host:path address (with a deploy key).",
       credentialNeedsAddress:
         "A token needs an https:// address, and a deploy key an ssh:// or git@host:path address.",
+    },
+    appSteps: {
+      label: "Reading it with the GitHub App",
+      connect: {
+        title: "Connect the app",
+        hint: "Once for all repositories of their owner.",
+        done: "Connected.",
+        another: (owner: string) => `Repositories of ${owner} need an app of their own.`,
+        deleted: (app: string) => `${app} was deleted on GitHub. Connect another.`,
+        refused: (app: string) => `GitHub refuses the key of ${app}. Connect it again, or another.`,
+      },
+      install: {
+        title: "Install it",
+        hint: (repository: string) => `Pick ${repository} on GitHub.`,
+        anyHint: "Pick the repository on GitHub.",
+        asking: "Asking GitHub whether it is there…",
+        missing: "It isn't installed there.",
+        unknown: "GitHub can't say right now whether it is installed there. The check will tell.",
+        button: "Install on GitHub",
+        done: "Installed on this repository.",
+      },
+      check: {
+        title: "Check",
+        hint: "Choose “Check repository” below.",
+        done: "ExactDocs can read it.",
+      },
+    },
+    restore: {
+      lost: "New commits can't be read. Every version keeps what it served.",
+      sync: "Re-sync",
+      syncHint: "Import what changed meanwhile.",
+      syncNow: "Re-sync now",
     },
     libraryId: {
       label: "Library ID",
@@ -134,6 +176,8 @@ export const addMessages = defineMessages(
       label: "Adres repozytorium",
       hint: "Repozytorium git z dokumentacją w formacie Markdown.",
       openLibrary: (id) => `Otwórz ${id}`,
+      takenLost: "Nie odczytuje jej już żadna aplikacja GitHub App.",
+      restoreAccess: "Przywróć dostęp",
       hosts: {
         github: "GitHubie",
         gitlab: "GitLabie",
@@ -148,10 +192,52 @@ export const addMessages = defineMessages(
       hostKeyHint:
         "Zanim dodasz bibliotekę, porównaj go z odciskiem klucza publikowanym przez Twój serwis git. Jeśli się różnią, nie dodawaj jej: ktoś może przechwytywać połączenie.",
       private: "To repozytorium jest prywatne",
+      way: "Jak ExactDocs je odczytuje",
+      githubApp: "GitHub App",
+      githubAppHint:
+        "Niczego nie wklejasz i nic nie wygasa. Aplikacja czyta tylko repozytoria, w których jest zainstalowana.",
+      connectFirst: "Najpierw podłącz poniżej aplikację GitHub App albo wybierz token dostępu.",
+      accessToken: "Token dostępu",
+      accessTokenHint:
+        "Wklejasz token z prawem odczytu tego repozytorium i odnawiasz go, gdy wygaśnie.",
       privateNeedsAddress:
         "Prywatne repozytorium wymaga adresu https:// (z tokenem dostępu) albo adresu ssh:// lub git@host:path (z kluczem wdrożeniowym).",
       credentialNeedsAddress:
         "Token wymaga adresu https://, a klucz wdrożeniowy adresu ssh:// lub git@host:path.",
+    },
+    appSteps: {
+      label: "Odczyt za pomocą aplikacji GitHub App",
+      connect: {
+        title: "Podłącz aplikację",
+        hint: "Raz dla wszystkich repozytoriów ich właściciela.",
+        done: "Podłączona.",
+        another: (owner) => `Repozytoria ${owner} potrzebują osobnej aplikacji.`,
+        deleted: (app) => `Aplikację ${app} usunięto na GitHubie. Podłącz inną.`,
+        refused: (app) =>
+          `GitHub odrzuca klucz aplikacji ${app}. Podłącz ją ponownie albo podłącz inną.`,
+      },
+      install: {
+        title: "Zainstaluj ją",
+        hint: (repository) => `Wskaż na GitHubie ${repository}.`,
+        anyHint: "Wskaż repozytorium na GitHubie.",
+        asking: "Pytanie GitHuba, czy już tam jest…",
+        missing: "Nie jest tam zainstalowana.",
+        unknown:
+          "GitHub nie może teraz powiedzieć, czy jest tam zainstalowana. Okaże się to przy sprawdzeniu.",
+        button: "Zainstaluj na GitHubie",
+        done: "Zainstalowana w tym repozytorium.",
+      },
+      check: {
+        title: "Sprawdź",
+        hint: "Wybierz poniżej „Sprawdź repozytorium”.",
+        done: "ExactDocs może je odczytać.",
+      },
+    },
+    restore: {
+      lost: "Nie można odczytać nowych commitów. Każda wersja nadal udostępnia to, co dotąd.",
+      sync: "Zsynchronizuj",
+      syncHint: "Zaimportuj to, co się w tym czasie zmieniło.",
+      syncNow: "Synchronizuj teraz",
     },
     libraryId: {
       label: "Identyfikator biblioteki",

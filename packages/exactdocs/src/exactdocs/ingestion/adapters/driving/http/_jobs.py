@@ -128,14 +128,16 @@ def read_router(
 
     @router.get("/libraries/{owner}/{repo}/access", name="get_library_access")
     async def access(owner: str, repo: str) -> LibraryAccess:
-        """Say whether the library's repository is private (it has a stored credential).
+        """Say whether the library's repository is private, and what it is read with.
+
+        The answer names the kind of the stored credential, never the credential.
 
         Args:
             owner: The library ID's owner.
             repo: The library ID's repository name.
 
         Returns:
-            Whether the library is private.
+            Whether the library is private, and the kind of its credential.
         """
         return await get_library_access(GetLibraryAccessQuery(library=f"/{owner}/{repo}"))
 

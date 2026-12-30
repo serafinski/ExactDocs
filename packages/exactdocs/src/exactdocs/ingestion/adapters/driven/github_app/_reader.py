@@ -6,7 +6,12 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote, urljoin, urlsplit
 
-from exactdocs.ingestion.adapters.driven.github_app._answers import answered, number
+from exactdocs.ingestion.adapters.driven.github_app._answers import (
+    answered,
+    is_organization,
+    number,
+    owner_of,
+)
 from exactdocs.ingestion.adapters.driven.github_app._api import GitHubAppApi
 from exactdocs.ingestion.constants._secrets import MOVED_REPOSITORY, TOKEN_MARGIN
 from exactdocs.ingestion.errors import (
@@ -20,6 +25,7 @@ from exactdocs.ingestion.errors import (
 from exactdocs.ingestion.models import (
     AccessToken,
     GitHubAppAccess,
+    GitHubAppProfile,
     IssuedAccess,
     RepositoryUrl,
     check_credential_fits,
@@ -28,7 +34,7 @@ from exactdocs.ingestion.models import (
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GitHubAppReader:
-    """Implements ``ports.driven.GitHubApp`` over GitHub's REST API."""
+    """Reads repositories as one app, over GitHub's REST API."""
 
     api: GitHubAppApi
     """Calls GitHub as the app."""
@@ -39,11 +45,43 @@ class GitHubAppReader:
     )
     """The tokens still valid; in memory only."""
 
+    def configured(self) -> GitHubAppProfile:
+        """Describe the app as the server's configuration sets it, without asking GitHub.
+
+        Returns:
+            The app, without its key.
+        """
+        return GitHubAppProfile(
+            base_url=self.base_url, client_id=self.api.client_id, configured=True
+        )
+
+    async def ask(self) -> GitHubAppProfile:
+        """Ask GitHub which app it is; raises ``GitHubAppGoneError`` when it was deleted.
+
+        Returns:
+            The app, with its name, page and owner.
+
+        Raises:
+            GitHubUnavailableError: The answer names no page on the app's GitHub.
+        """
+        app = answered(await self.api.call("GET", f"{self.api.api_url}/app"))
+        page, name = app.get("html_url"), app.get("name")
+        if not isinstance(page, str) or not page.startswith(f"{self.base_url}/"):
+            raise GitHubUnavailableError
+        return GitHubAppProfile(
+            base_url=self.base_url,
+            client_id=self.api.client_id,
+            name=name if isinstance(name, str) and name else self.api.client_id,
+            page=page,
+            owner=owner_of(app),
+            organization=is_organization(app.get("owner")),
+        )
+
     async def connect(self, repository: RepositoryUrl) -> GitHubAppAccess:
         """Find the app's installation on a repository and GitHub's ID of that repository.
 
         Args:
-            repository: The repository.
+            repository: The repository; ``InvalidCredentialError`` when not on the app's host.
 
         Returns:
             What the library stores: IDs, no secret.
@@ -56,9 +94,29 @@ class GitHubAppReader:
             else {"repository_ids": [moved_to]}
         )
         repository_id, issued = await self._mint(installation, wanted)
-        access = GitHubAppAccess(installation_id=installation, repository_id=repository_id)
+        access = GitHubAppAccess(
+            installation_id=installation,
+            repository_id=repository_id,
+            client_id=self.api.client_id,
+        )
         self._keep(access, issued)
         return access
+
+    async def is_installed(self, repository: RepositoryUrl) -> bool:
+        """Ask GitHub whether the app is installed on a repository.
+
+        Args:
+            repository: The repository.
+
+        Returns:
+            Whether it is.
+        """
+        self._check_host(repository)
+        try:
+            await self._installation(repository)
+        except GitHubAppNoAccessError:
+            return False
+        return True
 
     async def issue(
         self, repository: RepositoryUrl, access: GitHubAppAccess, *, fresh: bool = False
@@ -75,8 +133,10 @@ class GitHubAppReader:
 
         Raises:
             GitHubAppNoAccessError: The app cannot read that repository any more, also when
-                another one has its name now.
+                another one has its name now, or when the app is on another GitHub now.
         """
+        if not self.reads(repository):  # its IDs name other repositories there
+            raise GitHubAppNoAccessError
         kept = None if fresh else self._issued.get(access)
         if kept is not None and self._is_valid(kept):
             return kept
@@ -113,10 +173,26 @@ class GitHubAppReader:
             return False
         return not response.is_redirect and number(answered(response), "id") == access.repository_id
 
-    def _check_host(self, repository: RepositoryUrl) -> None:
-        """Refuse a repository that is not on the app's GitHub.
+    def reads(self, repository: RepositoryUrl) -> bool:
+        """Whether a repository is on the app's GitHub.
 
         An SSH address of the same host will do: the app reads it over https.
+
+        Args:
+            repository: The repository.
+
+        Returns:
+            False when it is on another host.
+        """
+        home = urlsplit(self.base_url)
+        return (
+            repository.hostname == home.hostname
+            if repository.transport == "ssh"
+            else repository.credential_scope == f"{home.scheme}://{home.netloc}".lower()
+        )
+
+    def _check_host(self, repository: RepositoryUrl) -> None:
+        """Refuse a repository that is not on the app's GitHub.
 
         Args:
             repository: The repository.
@@ -124,13 +200,7 @@ class GitHubAppReader:
         Raises:
             InvalidCredentialError: It is on another host.
         """
-        home = urlsplit(self.base_url)
-        same = (
-            repository.hostname == home.hostname
-            if repository.transport == "ssh"
-            else repository.credential_scope == f"{home.scheme}://{home.netloc}".lower()
-        )
-        if not same:
+        if not self.reads(repository):
             raise InvalidCredentialError(CredentialProblem.APP_HOST)
 
     async def _installation(self, repository: RepositoryUrl) -> tuple[int, int | None]:

@@ -1,8 +1,8 @@
-"""What GitHub's answers to the app mean: a value, a wait, or one of the app's three errors."""
+"""What GitHub's answers to the app mean: a value, a wait, or one of the app's errors."""
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from http import HTTPStatus
 from typing import Any
 
@@ -10,6 +10,7 @@ import httpx2
 
 from exactdocs.ingestion.constants._secrets import API_MAX_RETRY_SECONDS, API_RETRY_SECONDS
 from exactdocs.ingestion.errors import (
+    GitHubAppGoneError,
     GitHubAppNoAccessError,
     GitHubAppRefusedError,
     GitHubUnavailableError,
@@ -97,6 +98,55 @@ def answered(response: httpx2.Response) -> dict[str, Any]:
     return body
 
 
+def listed(response: httpx2.Response) -> list[dict[str, Any]]:
+    """Read the JSON array of objects GitHub answered.
+
+    Args:
+        response: The answer.
+
+    Returns:
+        The objects.
+
+    Raises:
+        GitHubUnavailableError: It is anything else.
+    """
+    try:
+        body = json.loads(response.content)
+    except ValueError:
+        body = None
+    if not isinstance(body, list) or not all(isinstance(each, dict) for each in body):
+        logger.warning("GitHub App: %s did not answer a JSON array", response.url.host)
+        raise GitHubUnavailableError
+    return body
+
+
+def is_organization(account: object) -> bool | None:
+    """Read what kind of account GitHub describes.
+
+    Args:
+        account: GitHub's description of an account.
+
+    Returns:
+        True for an organization, False for a person; None when it does not say.
+    """
+    kind = account.get("type") if isinstance(account, dict) else None
+    return kind == "Organization" if kind in {"Organization", "User"} else None
+
+
+def owner_of(app: Mapping[str, Any]) -> str | None:
+    """Read which account an app belongs to.
+
+    Args:
+        app: GitHub's description of the app.
+
+    Returns:
+        The account's name; None when GitHub did not say.
+    """
+    owner = app.get("owner")
+    login = owner.get("login") if isinstance(owner, dict) else None
+    return login if isinstance(login, str) else None
+
+
 def number(body: Mapping[str, Any], name: str) -> int:
     """Read one of GitHub's numeric IDs.
 
@@ -114,3 +164,17 @@ def number(body: Mapping[str, Any], name: str) -> int:
     if not isinstance(value, int) or isinstance(value, bool):
         raise GitHubUnavailableError
     return value
+
+
+def worst(refusals: Sequence[Exception]) -> Exception:
+    """Choose the refusal that says best what to do about a repository no app reads.
+
+    Args:
+        refusals: Why each app does not read it.
+
+    Returns:
+        A refused key before a missing installation: it may be the app that is installed there.
+        A deleted app only when there is no other.
+    """
+    order = (GitHubAppRefusedError, GitHubAppNoAccessError, GitHubAppGoneError)
+    return min(refusals, key=lambda refused: order.index(type(refused)))

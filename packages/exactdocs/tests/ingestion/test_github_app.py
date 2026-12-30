@@ -16,6 +16,7 @@ from exactdocs.ingestion.adapters.driven.github_app import (
     read_private_key,
 )
 from exactdocs.ingestion.errors import (
+    GitHubAppGoneError,
     GitHubAppNoAccessError,
     GitHubAppRefusedError,
     GitHubUnavailableError,
@@ -33,7 +34,7 @@ from exactdocs.ingestion.models import (
     dump_credential,
     load_credential,
 )
-from fake_github_app import API, CLIENT_ID, FakeGitHubApp, fake_github_app
+from fake_github_app import API, APP_NAME, APP_OWNER, CLIENT_ID, FakeGitHubApp, fake_github_app
 
 
 @dataclass
@@ -103,10 +104,42 @@ async def test_a_token_reads_the_contents_of_one_repository_only(
         {"repositories": ["docs"], "permissions": read_only},
         {"repository_ids": [access.repository_id], "permissions": read_only},
     ]
-    assert access == GitHubAppAccess(installation_id=7, repository_id=1000)
+    assert access == GitHubAppAccess(installation_id=7, repository_id=1000, client_id=CLIENT_ID)
     assert issued.token == AccessToken(token=github.issued[-1])
     assert len(issued.token.token) > 900  # opaque, whatever its length
     assert issued.token.token not in repr(issued)
+
+
+async def test_the_apps_page_is_on_its_own_github(
+    github: FakeGitHubApp, app: GitHubAppReader
+) -> None:
+    asked = await app.ask()
+    assert (asked.name, asked.owner, asked.page) == (APP_NAME, APP_OWNER, github.page)
+
+    # A link people follow: nothing but the app's page on the configured host is passed on.
+    for other in ("https://evil.example/apps/x", "javascript:alert(1)", f"{github.url}@evil", 7):
+        github.next.append((200, {}, {"html_url": other}))
+        with pytest.raises(GitHubUnavailableError):
+            await app.ask()
+
+
+async def test_whether_it_is_installed_is_asked_each_time_and_takes_no_token(
+    github: FakeGitHubApp, app: GitHubAppReader
+) -> None:
+    assert await app.is_installed(docs(github))
+    assert not await app.is_installed(docs(github, "acme/secret"))
+    assert not await app.is_installed(docs(github, "acme/unknown"))
+    github.rename("acme/docs", "acme/handbook")
+    assert await app.is_installed(docs(github))
+    github.uninstall("acme/handbook")
+    assert not await app.is_installed(docs(github, "acme/handbook"))
+    assert github.issued == []
+
+    with pytest.raises(InvalidCredentialError):
+        await app.is_installed(RepositoryUrl.parse("https://github.com/acme/docs"))
+    github.deleted = True
+    with pytest.raises(GitHubAppGoneError):
+        await app.is_installed(docs(github))
 
 
 async def test_a_token_is_kept_and_replaced_before_it_expires(
@@ -198,6 +231,27 @@ async def test_the_three_failures_are_told_apart(
     assert waited == [1.0]
     codes = [failed.value.code for failed in (missing, refused, down)]
     assert codes == ["github_app_no_access", "github_app_refused", "github_unavailable"]
+
+
+async def test_a_deleted_app_is_told_from_one_that_is_not_installed(
+    github: FakeGitHubApp, app: GitHubAppReader
+) -> None:
+    access = await app.connect(docs(github))
+    github.deleted = True
+
+    for ask in (
+        app.connect(docs(github)),
+        app.issue(docs(github), access, fresh=True),
+        app.ask(),
+    ):
+        with pytest.raises(GitHubAppGoneError):
+            await ask
+
+    # Whether the app exists could not be asked: what GitHub said of the repository still counts.
+    github.deleted = False
+    github.next.extend([(404, {}, {}), (502, {}, {}), (502, {}, {})])
+    with pytest.raises(GitHubAppNoAccessError):
+        await app.connect(docs(github))
 
 
 async def test_a_short_outage_is_sat_out(github: FakeGitHubApp, app: GitHubAppReader) -> None:

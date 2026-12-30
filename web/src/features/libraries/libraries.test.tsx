@@ -52,13 +52,17 @@ const job = (over: Record<string, unknown> = {}) => ({
 });
 
 /** `jobs` is what `/jobs/latest` answers; a function lets a test change it between polls. */
-function serve(libraries: unknown[], jobs: unknown[] | (() => unknown[]) = []) {
+function serve(
+  libraries: unknown[],
+  jobs: unknown[] | (() => unknown[]) = [],
+  no_access: string[] = [],
+) {
   const fetchMock = vi.fn(async (url: string) => {
     if (url.includes("/v1/libraries?")) {
       return Response.json({ libraries, next_cursor: null, total: libraries.length });
     }
     if (url.endsWith("/v1/jobs/latest")) {
-      return Response.json({ jobs: typeof jobs === "function" ? jobs() : jobs });
+      return Response.json({ jobs: typeof jobs === "function" ? jobs() : jobs, no_access });
     }
     if (url.includes("/v1/jobs/")) {
       // One job with its skipped files: a failure's details.
@@ -106,6 +110,26 @@ function renderPage() {
 describe("libraries slice", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("does not call a library synced that nothing reads any more, and says where to fix it", async () => {
+    serve([library()], [job()], ["/acme/payments"]);
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "No access" }));
+    expect(screen.queryByText("Synced")).toBeNull();
+    const why = await screen.findByRole("dialog", { name: "Why /acme/payments can't be synced" });
+    expect(within(why).getByText(/not connected any more/)).toBeInTheDocument();
+    expect(within(why).getByRole("link", { name: "Open its repository access" })).toHaveAttribute(
+      "href",
+      "/libraries/acme/payments/settings#access-heading",
+    );
+  });
+
+  it("keeps the reason of a failed sync, which says more", async () => {
+    serve([library()], [job({ state: "failed", error: "boom" })], ["/acme/payments"]);
+    renderPage();
+    expect(await screen.findByRole("button", { name: /Sync failed/ })).toBeInTheDocument();
+    expect(screen.queryByText("No access")).toBeNull();
   });
 
   it("lists a library with its default version, when it was imported and its sync", async () => {

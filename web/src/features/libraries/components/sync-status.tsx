@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, CircleX, ListChecks, RefreshCw, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleX, KeyRound, ListChecks, RefreshCw, TriangleAlert } from "lucide-react";
 import { useContext, useId, useState } from "react";
+import { lostAccess } from "@/shared/lib/github-app/refusals";
 import { useLanguage, useMessages } from "@/shared/lib/i18n";
 import { absoluteTime, absoluteTimeWithZone, relativeTime } from "@/shared/lib/time";
 import { useNow } from "@/shared/lib/use-now";
@@ -10,6 +11,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { StateBadge } from "@/shared/ui/data-table/cells";
 import { FormAlert } from "@/shared/ui/form-alert";
+import { GitHubAppInstallLink } from "@/shared/ui/github-app/install-link";
 import { Meter } from "@/shared/ui/meter";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -104,6 +106,7 @@ function ReimportMovedTag({ library, version }: { library: string; version: stri
         id={alertId}
         message={problem?.message}
         cause={problem?.cause}
+        installFor={problem?.install ? library : undefined}
         tone={problem?.tone === "info" ? "info" : "error"}
       />
     </div>
@@ -130,6 +133,11 @@ function FailureDetail({ job }: { job: LatestJob }) {
       <pre className="mt-2 max-h-48 overflow-auto rounded-md bg-secondary px-3 py-2 font-mono text-small whitespace-pre-wrap [overflow-wrap:anywhere]">
         {job.error ?? t.noReason}
       </pre>
+      {lostAccess(job.error_code) && (
+        <p className="mt-3">
+          <GitHubAppInstallLink library={job.library} />
+        </p>
+      )}
       <SkippedFiles job={job} />
       {moved && job.version && <ReimportMovedTag library={job.library} version={job.version} />}
       <Link
@@ -189,6 +197,45 @@ function Failed({ job, failures }: { job: LatestJob; failures: number }) {
   );
 }
 
+/** Synced once, but nothing reads the repository any more: the badge says why and where to fix it. */
+function NoAccess({ library }: { library: string }) {
+  const t = useMessages(listMessages).sync;
+  const [, owner = "", repo = ""] = library.split("/");
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-mx-2 h-auto min-h-11 gap-x-1.5 px-2 py-1 data-[state=open]:bg-accent fine:min-h-8"
+        >
+          <StateBadge state="no_access" label={t.noAccess} />
+          <ChevronDown
+            aria-hidden="true"
+            className="text-muted-foreground transition-transform duration-(--dur-fast) ease-(--ease-out) in-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-96 max-w-[calc(100vw-2rem)] text-body"
+        aria-label={t.noAccessOf(library)}
+      >
+        <p>{t.noAccessBody}</p>
+        <Link
+          to="/libraries/$owner/$repo/settings"
+          params={{ owner, repo }}
+          hash="access-heading"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-3")}
+        >
+          <KeyRound aria-hidden="true" />
+          {t.noAccessSettings}
+        </Link>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function Running({ job }: { job: LatestJob }) {
   const t = useMessages(listMessages).sync;
   const known = job.total > 0;
@@ -241,6 +288,8 @@ export function SyncCell({ library }: { library: string }) {
       return <Failed job={sync.job} failures={sync.failures} />;
     case "cancelled":
       return <StateBadge state="cancelled" label={t.cancelled(sync.job.cancelled_by ?? null)} />;
+    case "no_access":
+      return <NoAccess library={library} />;
     case "ok":
       return (
         <StateBadge

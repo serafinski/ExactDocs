@@ -8,6 +8,8 @@ export { JobsSkeleton } from "./components/jobs-skeleton";
 export { LibrariesPage } from "./components/libraries-page";
 export { LibrariesSkeleton } from "./components/libraries-skeleton";
 export { JobLine } from "./components/progress/job-line";
+export { RestoreAccess } from "./components/restore-access";
 export { jobsHelp, librariesHelp } from "./help";
 export { parseJobsView } from "./model/jobs-view";
+export { keepAddress } from "./model/kept-address";
 export { parseListView } from "./model/list-view";

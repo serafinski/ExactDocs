@@ -46,6 +46,7 @@ export const listMessages = defineMessages(
         queued: "Queued",
         running: "Importing",
         succeeded: "Synced",
+        no_access: "No access",
         failed: "Sync failed",
         cancelled: "Sync cancelled",
       },
@@ -106,6 +107,11 @@ export const listMessages = defineMessages(
       detailsOf: (id: string) => `Why the sync of ${id} failed`,
       cancelled: (by: string | null) => `Sync cancelled${by ? ` by ${by}` : ""}`,
       synced: "Synced",
+      noAccess: "No access",
+      noAccessOf: (id: string) => `Why ${id} can't be synced`,
+      noAccessBody:
+        "The GitHub App that read this repository is not connected any more. The imported versions stay available, but new commits can't be read.",
+      noAccessSettings: "Open its repository access",
       syncedSkipped: (n: number) => `Synced, ${formatNumber(n, "en")} skipped`,
     },
     failure: {
@@ -188,6 +194,7 @@ export const listMessages = defineMessages(
         queued: "W kolejce",
         running: "Importowanie",
         succeeded: "Zsynchronizowano",
+        no_access: "Brak dostępu",
         failed: "Synchronizacja nieudana",
         cancelled: "Synchronizacja anulowana",
       },
@@ -251,6 +258,11 @@ export const listMessages = defineMessages(
       detailsOf: (id) => `Dlaczego synchronizacja ${id} się nie udała`,
       cancelled: (by) => `Synchronizacja anulowana${by ? ` przez użytkownika ${by}` : ""}`,
       synced: "Zsynchronizowano",
+      noAccess: "Brak dostępu",
+      noAccessOf: (id) => `Dlaczego nie można zsynchronizować ${id}`,
+      noAccessBody:
+        "Aplikacja GitHub App, która czytała to repozytorium, nie jest już podłączona. Zaimportowane wersje są nadal dostępne, ale nie można odczytać nowych commitów.",
+      noAccessSettings: "Otwórz dostęp do repozytorium",
       syncedSkipped: (n) => `Zsynchronizowano, pominięto ${formatNumber(n, "pl")}`,
     },
     failure: {

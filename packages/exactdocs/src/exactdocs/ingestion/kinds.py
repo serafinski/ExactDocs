@@ -46,6 +46,18 @@ class JobState(StrEnum):
     """A person cancelled it: before it started, or it stopped at its next step boundary."""
 
 
+class SyncState(StrEnum):
+    """How a library's content is kept up to date: its latest sync, or that nothing reads it."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    NO_ACCESS = "no_access"
+    """The latest sync succeeded, but the GitHub App it was read with is not connected any more."""
+
+
 class RefKind(StrEnum):
     """What a requested ref turned out to be."""
 
@@ -66,6 +78,24 @@ class VersionOrigin(StrEnum):
     AUTO = "auto"
 
 
+class GitHubAppOrigin(StrEnum):
+    """Where the instance's GitHub App comes from, which says who can change it."""
+
+    CONFIGURATION = "configuration"
+    """The environment or the TOML file: only whoever runs the server."""
+    WEB_UI = "web_ui"
+    """An instance admin connected it in the web UI."""
+
+
+class LostGitHubApp(StrEnum):
+    """Why an app the instance has does not work any more."""
+
+    DELETED = "deleted"
+    """It was deleted on GitHub."""
+    REFUSED = "refused"
+    """GitHub does not accept its key."""
+
+
 class GitTransport(StrEnum):
     """How git reaches a repository: the schemes ``RepositoryUrl.parse`` accepts."""
 
@@ -77,6 +107,17 @@ class GitTransport(StrEnum):
     """Also ``user@host:path``."""
     FILE = "file"
     """``file:///path``, a repository on the server's own disk."""
+
+
+class CredentialKind(StrEnum):
+    """What a library's private repository is read with; the ``kind`` of a credential sent."""
+
+    TOKEN = "token"  # ruff: ignore[hardcoded-password-string] (a name)
+    """An access token, over https."""
+    SSH_KEY = "ssh_key"
+    """A deploy key, over ssh."""
+    GITHUB_APP = "github_app"
+    """The instance's GitHub App; the library stores no secret."""
 
 
 class SlotState(StrEnum):

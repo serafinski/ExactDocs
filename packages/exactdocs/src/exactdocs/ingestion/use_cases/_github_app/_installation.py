@@ -1,0 +1,46 @@
+"""Say which of the instance's GitHub Apps a repository can be read with."""
+
+from dataclasses import dataclass
+
+from exactdocs.ingestion.dtos import AppInstallationOut, AppInstallationQuery
+from exactdocs.ingestion.kinds import LostGitHubApp
+from exactdocs.ingestion.models import RepositoryUrl
+from exactdocs.ingestion.ports.driven import GitHubApp, GitHubAppRegistrar
+from exactdocs.ingestion.use_cases._github_app._known_githubs import KnownGitHubs
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CheckAppInstallationUseCase:
+    """Implements ``ports.driving.CheckAppInstallation``."""
+
+    github_app: GitHubApp
+    """The instance's GitHub Apps."""
+    registrar: GitHubAppRegistrar
+    """Knows whose account needs a new app."""
+
+    async def __call__(self, query: AppInstallationQuery) -> AppInstallationOut:
+        """Ask GitHub now: an app is installed, uninstalled and deleted there, and tells nobody.
+
+        Args:
+            query: The repository.
+
+        Returns:
+            The app installed on it, or the one that can be.
+        """
+        repository = RepositoryUrl.parse(query.url)
+        found = await self.github_app.find(repository)
+        if found.app is None:
+            owner, _ = repository.owner_and_name
+            known = KnownGitHubs(github_app=self.github_app, registrar=self.registrar)
+            because = LostGitHubApp.DELETED if found.deleted else LostGitHubApp.REFUSED
+            return AppInstallationOut(
+                installed=False,
+                lost=(found.lost.name or found.lost.client_id) if found.lost else None,
+                lost_because=because if found.lost else None,
+                organization=await known.is_organization(repository.credential_scope, owner),
+            )
+        return AppInstallationOut(
+            installed=found.installed,
+            app=found.app.name,
+            page=found.installation_page,
+        )
