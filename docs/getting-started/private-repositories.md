@@ -62,16 +62,20 @@ an hour, reads one repository's contents and nothing else, and is never stored.
 
 ### Register the app
 
-1. On GitHub, open the organization's **Settings → Developer settings → GitHub Apps** and choose
-   **New GitHub App**. Any name and homepage URL will do.
-2. Under **Webhook**, untick **Active**. The app receives nothing; pushes still go through a
-   [library's own webhook](../rest-api/sync.md).
+1. On GitHub, open **Developer settings → GitHub Apps** of the account that owns the repositories,
+   and choose **New GitHub App**. Any name and homepage URL will do.
+    - For an organization: the organization's **Settings → Developer settings**.
+    - For a personal account: your profile picture, then **Settings → Developer settings**.
+2. Under **Webhook**, untick **Active**, which is ticked at first and makes GitHub ask for a URL. The
+   app receives nothing; pushes still go through a [library's own webhook](../rest-api/sync.md).
 3. Under **Repository permissions**, set **Contents** to **Read-only**. Leave everything else as it
    is (GitHub adds *Metadata: Read-only* itself).
-4. Under **Where can this GitHub App be installed?**, keep **Only on this account**.
-5. Create the app, note its **Client ID**, and choose **Generate a private key**. GitHub downloads a
-   `.pem` file.
-6. Choose **Install App**, then **Only select repositories**, and pick the repositories to read.
+4. Under **Where can this GitHub App be installed?**, keep **Only on this account**. Leave the
+   redirect URI, the setup URL and the events empty: nobody signs in through this app.
+5. Create the app and note its **Client ID** on the **General** page (not the numeric *App ID*).
+6. Under **Credentials → Key pairs**, generate a private key. GitHub downloads a `.pem` file and keeps
+   no copy. The **Client secrets** tab next to it is for signing people in: leave it empty.
+7. Choose **Install App**, then **Only select repositories**, and pick the repositories to read.
 
 ### Configure ExactDocs
 
@@ -103,8 +107,8 @@ or cannot be read stops the start, naming the setting.
 
 ### Replace the key
 
-Generate a second key on the app's page, put it in place of the first, restart ExactDocs, then delete
-the first key on GitHub. No library has to change.
+Generate a second key under **Credentials → Key pairs** of the app, put it in place of the first,
+restart ExactDocs, then delete the first key on GitHub. No library has to change.
 
 ### When something is wrong
 
