@@ -490,7 +490,7 @@ def test_a_role_is_forgotten_when_the_conversion_stops_early(
 
 def test_files_converted_at_the_same_time_do_not_share_roles() -> None:
     alone, others = convert(ROLES_USED), list[ConvertedArticle]()
-    other = threading.Thread(target=lambda: others.append(convert(ROLES_USED)))
+    other = threading.Thread(target=lambda: others.append(convert(ROLES_USED)), daemon=True)
 
     class Reader(Files):
         """The other file is converted while this one, its roles defined, reads an include."""
@@ -504,7 +504,7 @@ def test_files_converted_at_the_same_time_do_not_share_roles() -> None:
     source = f"{ROLES}.. include:: part.rst\n\n{ROLES_USED}"
     files = Reader({"doc/build/guide/part.rst": "Part.\n"})
     first = RestructuredTextConverter().convert(PAGE, source, files)
-    other.join()
+    other.join(timeout=30)
 
     assert first.body == "Part.\n\n**x** and *the guide \\<guide>*\n"
     assert others == [alone]
@@ -747,6 +747,23 @@ def test_substitutions_repeated_inside_each_other_are_counted_once() -> None:
 def test_code_in_a_role_is_kept_as_written(definition: str, code: str) -> None:
     converted = convert(f"{definition}\n\nUse :py:`{code}` or :code:`{code}`.\n")
     assert (converted.body, converted.problems) == (f"Use `{code}` or `{code}`.\n", ())
+
+
+@pytest.mark.parametrize(
+    "role", ["command", "file", "kbd", "makevar", "mimetype", "program", "regexp", "samp"]
+)
+def test_a_role_that_is_no_reference_keeps_angle_brackets(role: str) -> None:
+    assert body(f"Run :{role}:`git clone <url>` now.\n") == "Run `git clone <url>` now.\n"
+
+
+@pytest.mark.parametrize("role", ["dfn", "guilabel", "menuselection", "abbr"])
+def test_a_text_role_that_is_no_reference_keeps_angle_brackets(role: str) -> None:
+    assert body(f"Open :{role}:`Save as <name>` now.\n") == "Open Save as \\<name> now.\n"
+
+
+@pytest.mark.parametrize("role", ["option", "envvar", "keyword", "token", "manpage"])
+def test_a_code_role_that_is_a_reference_shows_its_title(role: str) -> None:
+    assert body(f"Use :{role}:`-X dev <-X>` now.\n") == "Use `-X dev` now.\n"
 
 
 def test_a_role_with_raw_html_shows_it_as_code() -> None:
