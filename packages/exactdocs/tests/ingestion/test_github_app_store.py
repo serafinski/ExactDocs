@@ -16,9 +16,9 @@ from exactdocs.bootstrap.storage.database import migrate, open_database
 from exactdocs.ingestion.adapters.driven.memory import InMemoryGitHubAppStore
 from exactdocs.ingestion.adapters.driven.sqlite import SqliteGitHubAppStore
 from exactdocs.ingestion.errors import (
-    GitHubAppProblem,
     InvalidGitHubAppError,
 )
+from exactdocs.ingestion.kinds import GitHubAppProblem
 from exactdocs.ingestion.models import (
     GitHubAppRegistration,
     GitHubAppSetup,

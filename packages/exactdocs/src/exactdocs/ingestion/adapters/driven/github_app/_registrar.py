@@ -20,11 +20,11 @@ from exactdocs.ingestion.constants._secrets import API_VERSION
 from exactdocs.ingestion.errors import (
     GitHubAppGoneError,
     GitHubAppNoAccessError,
-    GitHubAppProblem,
     GitHubAppSetupError,
     GitHubUnavailableError,
     InvalidGitHubAppError,
 )
+from exactdocs.ingestion.kinds import GitHubAppProblem
 from exactdocs.ingestion.models import GitHubAppRegistration
 from exactdocs_kernel import ValidationError
 

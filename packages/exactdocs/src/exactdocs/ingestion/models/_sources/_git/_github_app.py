@@ -5,7 +5,8 @@ from datetime import datetime
 from urllib.parse import urlsplit
 
 from exactdocs.ingestion.constants._models import _LOOPBACK
-from exactdocs.ingestion.errors import GitHubAppProblem, InvalidGitHubAppError
+from exactdocs.ingestion.errors import InvalidGitHubAppError
+from exactdocs.ingestion.kinds import GitHubAppProblem
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

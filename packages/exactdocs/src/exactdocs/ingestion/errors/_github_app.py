@@ -1,7 +1,6 @@
 """Errors about reading a repository through the instance's GitHub App."""
 
-from enum import StrEnum
-
+from exactdocs.ingestion.kinds import GitHubAppProblem
 from exactdocs_kernel import ConflictError, ValidationError
 
 
@@ -117,15 +116,6 @@ class GitHubAppSetupError(ValidationError):
             "this creation of a GitHub App was not started in this session, was used already or "
             "took longer than an hour: start again"
         )
-
-
-class GitHubAppProblem(StrEnum):
-    """Why an app's details are refused. Fixed texts: none of them can repeat the key."""
-
-    ADDRESS = "the GitHub address is https:// and a host name, such as https://github.com"
-    KEY = "the private key is not an RSA key in PEM form (the .pem file GitHub generates)"
-    NOT_GITHUB = "no GitHub API answers at that address, or it has no app with this client ID"
-    RETURN_URL = "the address to return to is not a web address of this instance"
 
 
 class InvalidGitHubAppError(ValidationError):

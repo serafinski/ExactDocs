@@ -15,7 +15,8 @@ from exactdocs.ingestion.constants._secrets import (
     SETUP_STATE_BYTES,
 )
 from exactdocs.ingestion.dtos import GitHubAppSetupOut, StartGitHubAppSetupCommand
-from exactdocs.ingestion.errors import GitHubAppProblem, InvalidGitHubAppError
+from exactdocs.ingestion.errors import InvalidGitHubAppError
+from exactdocs.ingestion.kinds import GitHubAppProblem
 from exactdocs.ingestion.models import GitHubAppSetup, github_address
 from exactdocs.ingestion.ports.driven import GitHubApp, GitHubAppRegistrar, GitHubAppStore
 from exactdocs.ingestion.use_cases._github_app._known_githubs import KnownGitHubs

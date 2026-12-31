@@ -96,6 +96,19 @@ class LostGitHubApp(StrEnum):
     """GitHub does not accept its key."""
 
 
+class GitHubAppProblem(StrEnum):
+    """Why an app's details are refused. Fixed texts: none of them can repeat the key."""
+
+    ADDRESS = "the GitHub address is https:// and a host name, such as https://github.com"
+    """Another scheme, or more than a host."""
+    KEY = "the private key is not an RSA key in PEM form (the .pem file GitHub generates)"
+    """It does not sign."""
+    NOT_GITHUB = "no GitHub API answers at that address, or it has no app with this client ID"
+    """Nothing there knows the app."""
+    RETURN_URL = "the address to return to is not a web address of this instance"
+    """GitHub would send the browser elsewhere."""
+
+
 class AppStanding(StrEnum):
     """Where a GitHub App stands with one repository."""
 
