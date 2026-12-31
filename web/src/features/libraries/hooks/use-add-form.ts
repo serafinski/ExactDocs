@@ -57,7 +57,6 @@ export function useAddForm(language: Language, operator: boolean) {
   const [added, setAdded] = useState<AddedLibrary>();
   /** An add that succeeded after the form was edited: confirmed without taking the form away. */
   const [addedEarlier, setAddedEarlier] = useState<AddedLibrary>();
-  const current = useRef(url);
   // Only the latest request may advance the form or release the lock.
   const run = useRef(0);
   const busy = useRef(false);
@@ -88,9 +87,15 @@ export function useAddForm(language: Language, operator: boolean) {
     }
   }
 
+  /** Refused by the server: GitHub may just have changed its mind about the app, so the steps ask. */
+  function refused(p: AddProblem) {
+    void refreshGitHubApps(queryClient);
+    fail(p);
+  }
+
   // A preview never blocks an add; it shares the form's place for refusals.
   const preview = usePreview({
-    onFail: fail,
+    onFail: refused,
     onStart: () => {
       setErrors({});
       setProblem(undefined);
@@ -133,7 +138,6 @@ export function useAddForm(language: Language, operator: boolean) {
 
   function edit(value: string) {
     setUrl(value);
-    current.current = value;
     cancelRun();
     setErrors((e) => ({ ...e, url: undefined, credential: undefined }));
     if (checked && value.trim() !== checked.url) startOver();
@@ -173,10 +177,8 @@ export function useAddForm(language: Language, operator: boolean) {
       setLibraryId(result.library_id);
     } catch (error) {
       if (run.current === mine) {
-        // GitHub may just have changed its mind about the app: the steps ask again.
-        void refreshGitHubApps(queryClient);
         const offered = access.offersWays(target);
-        fail(explainCheckError(error, sent.credential?.kind, language, offered));
+        refused(explainCheckError(error, sent.credential?.kind, language, offered));
       }
     } finally {
       if (run.current === mine) {
@@ -236,7 +238,7 @@ export function useAddForm(language: Language, operator: boolean) {
       } else setAddedEarlier(result);
     } catch (error) {
       if (run.current === mine) {
-        fail(explainAddError(error, ref, checked.credential?.kind, language));
+        refused(explainAddError(error, ref, checked.credential?.kind, language));
       }
     } finally {
       if (run.current === mine) {
@@ -248,7 +250,6 @@ export function useAddForm(language: Language, operator: boolean) {
 
   function reset() {
     setUrl("");
-    current.current = "";
     access.reset();
     setChoice({ kind: "default" });
     setTypedRef("");

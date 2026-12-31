@@ -88,7 +88,7 @@ function Step({
 interface Where {
   /** The address typed now. */
   url: string;
-  /** The app has read this repository: every step is behind. */
+  /** The app has read this repository: every step is behind, unless it was refused since. */
   read: boolean;
   /** The app was refused because it isn't installed there, whatever GitHub said before. */
   install: boolean;
@@ -102,7 +102,7 @@ interface Where {
 /** The step to do now; past the last one means every one is behind. */
 function currentStep(connected: boolean, { read, install, place }: Where) {
   if (!connected) return 1;
-  if (read && place?.installed !== false) return 4;
+  if (read && !install && place?.installed !== false) return 4;
   return place?.installed && !install ? 3 : 2;
 }
 

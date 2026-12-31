@@ -44,15 +44,16 @@ const none = (): Reply => ({ status: 200, body: { apps: [] } });
 function serve(
   routes: {
     app?: () => Reply | Promise<Reply>;
-    place?: (url: string) => object | Reply;
+    place?: (url: string) => object | Reply | Promise<object>;
     check?: (body: Record<string, unknown>) => Reply | undefined;
-    add?: () => Reply;
+    preview?: () => Reply | undefined;
+    add?: () => Reply | undefined;
   } = {},
 ) {
   const calls: Call[] = [];
   const answer = async (method: string, url: string, body: Record<string, unknown>) => {
     if (url.endsWith("/v1/github-apps/installation")) {
-      const said = routes.place?.(String(body.url)) ?? MISSING;
+      const said = (await routes.place?.(String(body.url))) ?? MISSING;
       return "status" in said ? (said as Reply) : { status: 200, body: said };
     }
     if (url.endsWith("/v1/github-apps")) return (await routes.app?.()) ?? some();
@@ -69,6 +70,8 @@ function serve(
       return { status: 200, body };
     }
     if (url.endsWith("/v1/repositories/preview")) {
+      const refused = routes.preview?.();
+      if (refused) return refused;
       return {
         status: 200,
         body: {
@@ -267,6 +270,42 @@ describe("adding a private repository with the GitHub App", () => {
     expect(current()).toBe(1);
     expect(screen.getByRole("link", { name: /Install on GitHub/ })).toBeVisible();
   });
+
+  it.each(["Preview", "Add library"])(
+    "goes back to the app's step when it was suspended before “%s”",
+    async (button) => {
+      const page = "https://github.com/settings/installations/7";
+      const suspended = { ...MISSING, page, suspended: true };
+      let place: object | Promise<object> = INSTALLED;
+      const refuse = () => (place === INSTALLED ? undefined : refusal("github_app_suspended"));
+      serve({ place: () => place, preview: refuse, add: refuse });
+      renderAdd();
+      await enterPrivate(SECRET);
+      await waitFor(() => expect(current()).toBe(2));
+      await check();
+      await screen.findByLabelText("Library ID");
+      expect(current()).toBe(-1); // read: every step is behind
+
+      let say = (_: object) => {};
+      place = new Promise<object>((resolve) => {
+        say = resolve;
+      });
+      await userEvent.click(screen.getByRole("button", { name: button }));
+      expect(await screen.findByText(/is suspended on GitHub/)).toBeInTheDocument();
+      expect(current()).toBe(1); // also before GitHub says so of the installation
+      say(suspended);
+      expect(await screen.findByRole("link", { name: /Unsuspend on GitHub/ })).toHaveAttribute(
+        "href",
+        page,
+      );
+
+      place = INSTALLED;
+      comeBack();
+      await waitFor(() => expect(screen.queryByText(/is suspended on GitHub/)).toBeNull());
+      expect(current()).toBe(-1);
+      expect(screen.getByLabelText("Library ID")).toHaveValue("/acme/secret");
+    },
+  );
 
   it("takes an access token instead after the app was refused", async () => {
     const calls = serve({
