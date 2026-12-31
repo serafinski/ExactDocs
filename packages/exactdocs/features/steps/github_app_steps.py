@@ -203,6 +203,19 @@ def step_uninstalled(context: Context) -> None:
     context.response = context.client.post(f"/api/v1/libraries{LIBRARY}/sync")
 
 
+@when("the app is suspended on GitHub and the library is synced")
+def step_suspended(context: Context) -> None:
+    context.github.suspended.add(context.github.repositories["acme/docs"].installation)
+    context.response = context.client.post(f"/api/v1/libraries{LIBRARY}/sync")
+
+
+@then("the message says to unsuspend the app, not to install it")
+def step_unsuspend(context: Context) -> None:
+    message = context.response.json()["message"]
+    assert "unsuspend it there" in message, message
+    assert "install" not in message, message
+
+
 @then('the sync fails with "{code}"')
 def step_sync_fails(context: Context, code: str) -> None:
     assert context.response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, context.response.text

@@ -23,6 +23,7 @@ export const sourceMessages = defineMessages(
     githubApp: {
       install: "Install the app on GitHub",
       resume: "Unsuspend the app on GitHub",
+      resumed: "The app is no longer suspended there.",
       newTab: "(opens in a new tab)",
       gone: "GitHub no longer has this app: it was deleted there.",
       none: "None of this server's GitHub Apps belongs to the repository's owner: an admin connects one that does.",
@@ -71,6 +72,7 @@ export const sourceMessages = defineMessages(
     githubApp: {
       install: "Zainstaluj aplikację na GitHubie",
       resume: "Wznów aplikację na GitHubie",
+      resumed: "Aplikacja nie jest już tam zawieszona.",
       newTab: "(otwiera się w nowej karcie)",
       gone: "Na GitHubie nie ma już tej aplikacji: została tam usunięta.",
       none: "Żadna aplikacja GitHub App tego serwera nie należy do właściciela repozytorium: administrator podłącza taką, która należy.",

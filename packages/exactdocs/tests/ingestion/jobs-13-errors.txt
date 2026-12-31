@@ -224,6 +224,7 @@ exactdocs.ingestion.errors._github_app.GitHubAppProblem
 exactdocs.ingestion.errors._github_app.GitHubAppReadOnlyError
 exactdocs.ingestion.errors._github_app.GitHubAppRefusedError
 exactdocs.ingestion.errors._github_app.GitHubAppSetupError
+exactdocs.ingestion.errors._github_app.GitHubAppSuspendedError
 exactdocs.ingestion.errors._github_app.GitHubAppUnreadableError
 exactdocs.ingestion.errors._github_app.GitHubUnavailableError
 exactdocs.ingestion.errors._github_app.InvalidGitHubAppError

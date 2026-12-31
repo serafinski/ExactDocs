@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import quote, urljoin, urlsplit
 
 from exactdocs.ingestion.adapters.driven.github_app._answers import (
+    active,
     answered,
     is_organization,
     number,
@@ -88,7 +89,7 @@ class GitHubAppReader:
         """
         self._check_host(repository)
         found, moved_to = await self.installation(repository)
-        installation = number(found, "id")
+        installation = active(found)
         wanted = (
             {"repositories": [repository.owner_and_name[1]]}
             if moved_to is None
@@ -132,7 +133,7 @@ class GitHubAppReader:
         except GitHubAppNoAccessError:
             # Uninstalled; or installed again since, which gives it another ID.
             found, _ = await self.installation(repository, access.repository_id)
-            installation = number(found, "id")
+            installation = active(found)
             if installation == access.installation_id:
                 raise
             repository_id, issued = await self._mint(installation, wanted)

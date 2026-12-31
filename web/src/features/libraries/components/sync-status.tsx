@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, CircleX, ListChecks, RefreshCw, TriangleAlert } from "lucide-react";
 import { useContext, useId, useState } from "react";
-import { lostAccess } from "@/shared/lib/github-app/refusals";
+import { appSuspended, lostAccess } from "@/shared/lib/github-app/refusals";
 import { useLanguage, useMessages } from "@/shared/lib/i18n";
 import { absoluteTime, absoluteTimeWithZone, relativeTime } from "@/shared/lib/time";
 import { useNow } from "@/shared/lib/use-now";
@@ -136,7 +136,7 @@ function FailureDetail({ job }: { job: LatestJob }) {
       </pre>
       {lostAccess(job.error_code) && (
         <p className="mt-3">
-          <GitHubAppInstallLink library={job.library} />
+          <GitHubAppInstallLink library={job.library} wasSuspended={appSuspended(job.error_code)} />
         </p>
       )}
       <SkippedFiles job={job} />

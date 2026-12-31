@@ -154,7 +154,8 @@ Then delete the first key on GitHub. No library has to change.
 | Error | Meaning |
 |---|---|
 | `github_app_not_configured` | The instance has no app |
-| `github_app_no_access` | No app is installed on this repository, or the one that is was suspended or lacks *Contents: Read-only*. The web UI links to the installation page of the app that belongs to the repository's owner |
+| `github_app_no_access` | No app is installed on this repository, or the one that is lacks *Contents: Read-only*. The web UI links to the installation page of the app that belongs to the repository's owner |
+| `github_app_suspended` | The app is installed there, but someone suspended it on GitHub: unsuspend it. The web UI links to the page where that is done |
 | `github_app_gone` | The app was deleted on GitHub: connect another one. The add form offers it on the spot |
 | `github_app_refused` | GitHub does not accept the key: check the client ID, the key and the server's clock |
 | `github_app_unreadable` | The apps connected in the web UI cannot be read with the current secret key: connect them again |

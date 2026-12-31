@@ -221,6 +221,8 @@ class FakeGitHubApp:
         found = self.repositories.get(name)
         if found is not None and found.public:
             return None
+        if found is not None and found.installation in self.suspended:
+            return "another token"  # the ones it issued before read nothing either
         _, _, sent = base64.b64decode((authorization or "").removeprefix("Basic ")).partition(b":")
         opened = self.opens.get(sent.decode(), set())
         return sent.decode() if found is not None and found.id in opened else "another token"

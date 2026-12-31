@@ -6,6 +6,8 @@ const messages = defineMessages(
   {
     github_app_no_access:
       "The GitHub App has no access to this repository. Install it on the repository, then try again.",
+    github_app_suspended:
+      "The GitHub App is suspended on GitHub, so it can't read this repository. Unsuspend it there, then try again.",
     github_app_gone:
       "GitHub no longer has this server's GitHub App: it was deleted there. An admin connects another one.",
     github_app_refused:
@@ -20,6 +22,8 @@ const messages = defineMessages(
   {
     github_app_no_access:
       "Aplikacja GitHub App nie ma dostępu do tego repozytorium. Zainstaluj ją w tym repozytorium, a potem spróbuj ponownie.",
+    github_app_suspended:
+      "Aplikacja GitHub App jest zawieszona na GitHubie, więc nie może odczytać tego repozytorium. Wznów ją tam, a potem spróbuj ponownie.",
     github_app_gone:
       "Na GitHubie nie ma już aplikacji GitHub App tego serwera: została tam usunięta. Administrator podłącza inną.",
     github_app_refused:
@@ -36,7 +40,7 @@ const messages = defineMessages(
 /** A refusal of the app, in words. */
 interface AppRefusal {
   message: string;
-  /** Installing the app on the repository fixes it: link to its page on GitHub. */
+  /** Installing or unsuspending the app fixes it: link to its page on GitHub. */
   install: boolean;
 }
 
@@ -62,4 +66,8 @@ export function mendedInAccess(error: unknown, operator: boolean): boolean {
 }
 
 /** Whether an error code says that the app cannot read the repository (any more). */
-export const lostAccess = (code: string | null | undefined) => code === "github_app_no_access";
+export const lostAccess = (code: string | null | undefined) =>
+  code === "github_app_no_access" || appSuspended(code);
+
+/** Whether it says that this is because the app is suspended, not because it isn't installed. */
+export const appSuspended = (code: string | null | undefined) => code === "github_app_suspended";

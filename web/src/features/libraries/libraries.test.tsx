@@ -353,6 +353,34 @@ describe("libraries slice", () => {
     });
   });
 
+  it("says how to undo a suspension of the GitHub App, and when that was done", async () => {
+    const url = "https://github.com/settings/installations/7";
+    let suspended = true;
+    const latest = serve(
+      [library()],
+      [job({ state: "failed", error_code: "github_app_suspended", error: "it is suspended" })],
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (asked: string) =>
+        asked.endsWith("/access/installation-page")
+          ? Response.json({ url, installed: !suspended, suspended })
+          : latest(asked),
+      ),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: /Sync failed/ }));
+    expect(
+      await screen.findByRole("link", { name: /Unsuspend the app on GitHub/ }),
+    ).toHaveAttribute("href", url);
+
+    suspended = false;
+    act(() => void window.dispatchEvent(new Event("visibilitychange")));
+    expect(await screen.findByText(/no longer suspended/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /on GitHub/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open settings to sync again" })).toBeInTheDocument();
+  });
+
   it("keeps a failed version visible when another version synced", async () => {
     serve(
       [library()],

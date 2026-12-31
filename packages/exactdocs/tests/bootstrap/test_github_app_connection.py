@@ -704,7 +704,11 @@ async def test_an_app_that_was_paused_is_named_with_its_page(
     assert (paused["installed"], paused["suspended"]) == (False, True)
     # That one installation, on the repository's account, is where it is resumed.
     assert paused["page"] == github.installation_page(7, "acme")
-    assert (await _add(client, github, "acme/docs")).json()["error"] == "github_app_no_access"
+    assert (await _add(client, github, "acme/docs")).json()["error"] == "github_app_suspended"
+    # An app that is merely not installed there says less about what to do.
+    other = github.add_app("acme")
+    await client.put(APPS, json=_details(github, client_id=other))
+    assert (await _add(client, github, "acme/docs")).json()["error"] == "github_app_suspended"
 
     github.suspended.clear()
     assert (await _place(client, github, "acme/docs"))["installed"] is True

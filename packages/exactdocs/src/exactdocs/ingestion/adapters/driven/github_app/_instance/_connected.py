@@ -16,6 +16,7 @@ from exactdocs.ingestion.errors import (
     GitHubAppNoAccessError,
     GitHubAppNotConfiguredError,
     GitHubAppRefusedError,
+    GitHubAppSuspendedError,
     GitHubAppUnreadableError,
     GitHubUnavailableError,
     InvalidCredentialError,
@@ -134,6 +135,7 @@ class ConnectedGitHubApps:
                 GitHubAppNoAccessError,
                 GitHubAppGoneError,
                 GitHubAppRefusedError,
+                GitHubAppSuspendedError,
             ) as refused:
                 refusals.append(refused)
         if not refusals:
@@ -168,6 +170,7 @@ class ConnectedGitHubApps:
                 GitHubAppNoAccessError,
                 GitHubAppGoneError,
                 GitHubAppRefusedError,
+                GitHubAppSuspendedError,
             ) as refused:
                 refusals.append(refused)
             else:

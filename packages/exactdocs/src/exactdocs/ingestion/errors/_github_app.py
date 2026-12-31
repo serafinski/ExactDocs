@@ -16,7 +16,7 @@ class GitHubAppNotConfiguredError(ValidationError):
 
 
 class GitHubAppNoAccessError(ValidationError):
-    """The GitHub App cannot read the repository: not installed there, removed or suspended."""
+    """The GitHub App cannot read the repository: not installed there, or not allowed to."""
 
     code = "github_app_no_access"
 
@@ -26,6 +26,19 @@ class GitHubAppNoAccessError(ValidationError):
             "the GitHub App has no access to this repository: install it on that repository, "
             "with the repository permission Contents: read-only, or connect an app that belongs "
             "to the repository's owner"
+        )
+
+
+class GitHubAppSuspendedError(ValidationError):
+    """The GitHub App is installed on the repository, but someone suspended it there."""
+
+    code = "github_app_suspended"
+
+    def __init__(self) -> None:
+        """Create the error with its fixed message."""
+        super().__init__(
+            "the GitHub App is suspended on GitHub, so it reads nothing in this repository: "
+            "unsuspend it there"
         )
 
 

@@ -13,6 +13,7 @@ from exactdocs.ingestion.errors import (
     GitHubAppGoneError,
     GitHubAppNoAccessError,
     GitHubAppRefusedError,
+    GitHubAppSuspendedError,
     GitHubUnavailableError,
 )
 
@@ -166,6 +167,23 @@ def number(body: Mapping[str, Any], name: str) -> int:
     return value
 
 
+def active(installation: Mapping[str, Any]) -> int:
+    """Read the ID of an installation that is not suspended.
+
+    Args:
+        installation: The installation, as GitHub describes it.
+
+    Returns:
+        Its ID.
+
+    Raises:
+        GitHubAppSuspendedError: Someone suspended it: it reads nothing until that is undone.
+    """
+    if installation.get("suspended_at") is not None:
+        raise GitHubAppSuspendedError
+    return number(installation, "id")
+
+
 def worst(refusals: Sequence[Exception]) -> Exception:
     """Choose the refusal that says best what to do about a repository no app reads.
 
@@ -174,12 +192,13 @@ def worst(refusals: Sequence[Exception]) -> Exception:
 
     Returns:
         One GitHub could not answer about before all others: it may read the repository. A refused
-        key before a missing installation, for the same reason. A deleted app only when there is
-        no other.
+        key before a suspended or missing installation, for the same reason. A deleted app only
+        when there is no other.
     """
     order = (
         GitHubUnavailableError,
         GitHubAppRefusedError,
+        GitHubAppSuspendedError,
         GitHubAppNoAccessError,
         GitHubAppGoneError,
     )

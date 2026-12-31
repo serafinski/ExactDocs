@@ -20,6 +20,7 @@ from exactdocs.ingestion.errors import (
     GitHubAppGoneError,
     GitHubAppNoAccessError,
     GitHubAppRefusedError,
+    GitHubAppSuspendedError,
     GitHubUnavailableError,
     InvalidCredentialError,
     RepositoryAuthRequiredError,
@@ -248,6 +249,20 @@ async def test_the_three_failures_are_told_apart(
     assert waited == [1.0]
     codes = [failed.value.code for failed in (missing, refused, down)]
     assert codes == ["github_app_no_access", "github_app_refused", "github_unavailable"]
+
+
+async def test_a_suspended_app_is_told_from_one_that_is_not_installed(
+    github: FakeGitHubApp, app: GitHubAppReader
+) -> None:
+    access = await app.connect(docs(github))
+    github.suspended.add(7)
+
+    for ask in (app.connect(docs(github)), app.issue(docs(github), access, fresh=True)):
+        with pytest.raises(GitHubAppSuspendedError, match="unsuspend it there"):
+            await ask
+
+    github.suspended.clear()
+    assert (await app.issue(docs(github), access, fresh=True)).repository == docs(github)
 
 
 async def test_a_deleted_app_is_told_from_one_that_is_not_installed(

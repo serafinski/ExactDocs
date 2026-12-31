@@ -358,6 +358,7 @@ describe("a library whose GitHub App lost access", () => {
     expect(appLostAccess(jobs(fine, { ...LOST, version: "next" }))).toBe(true);
     // A re-processing reads nothing from GitHub.
     expect(appLostAccess(jobs(job({ kind: "retag" }), LOST))).toBe(true);
+    expect(appLostAccess(jobs(job({ error_code: "github_app_suspended" })))).toBe(true);
     expect(appLostAccess([])).toBe(false);
   });
 
@@ -402,6 +403,8 @@ describe("a library whose GitHub App lost access", () => {
     expect(explainReimport(e("github_app_no_access"))).toMatchObject(lost);
     expect(explainAddVersion(e("github_app_no_access"), "v1")).toMatchObject(lost);
     expect(explainAddVersion(e("github_app_no_access"), "v1").field).toBeUndefined();
+    const paused = { install: true, message: expect.stringMatching(/suspended.*Unsuspend/) };
+    expect(explainSync(e("github_app_suspended"))).toMatchObject(paused);
     expect(explainAddVersion(e("github_unavailable"), "v1").install).toBe(false);
     // Without the app only a token or key helps, so the form asks for one.
     expect(explainAddVersion(e("github_app_not_configured"), "v1").field).toBe("credential");
