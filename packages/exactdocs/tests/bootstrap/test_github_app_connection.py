@@ -666,12 +666,14 @@ async def test_a_reader_of_a_library_finds_where_its_app_is_installed(
     assert (await _add(client, github, "acme/docs")).status_code == 201
     path = "/api/v1/libraries/acme/docs/access/installation-page"
     where = f"{github.page}/installations/new"
-    assert (await client.get(path)).json() == {"url": where, "installed": True}
+    found = {"url": where, "installed": True, "suspended": False}
+    assert (await client.get(path)).json() == found
 
     github.suspended.add(7)
-    assert (await client.get(path)).json() == {"url": where, "installed": False}
+    paused = {"url": github.installation_page(7), "installed": False, "suspended": True}
+    assert (await client.get(path)).json() == paused
     github.uninstall("acme/docs")
-    assert (await client.get(path)).json() == {"url": where, "installed": False}
+    assert (await client.get(path)).json() == {**found, "installed": False}
     assert (await client.get(path.replace("acme/docs", "acme/none"))).status_code == 404
 
     github.deleted = True
@@ -700,7 +702,8 @@ async def test_an_app_that_was_paused_is_named_with_its_page(
 
     paused = await _place(client, github, "acme/docs")
     assert (paused["installed"], paused["suspended"]) == (False, True)
-    assert paused["page"] == f"{github.page}/installations/new"
+    # That one installation, on the repository's account, is where it is resumed.
+    assert paused["page"] == github.installation_page(7, "acme")
     assert (await _add(client, github, "acme/docs")).json()["error"] == "github_app_no_access"
 
     github.suspended.clear()
@@ -769,3 +772,25 @@ async def test_a_library_belongs_to_the_account_of_its_repository_whatever_its_i
     apps = (await client.put(APPS, json=_details(github, client_id=spare))).json()["apps"]
     assert {app["client_id"]: app["libraries"] for app in apps} == {other: 0, spare: 1}
     assert await no_access() == []
+
+
+async def test_a_library_is_looked_for_where_it_is_read_after_a_rename(
+    client: httpx.AsyncClient, github: FakeGitHubApp
+) -> None:
+    await _connect(client, github)
+    added = await _add(client, github, "acme/docs")
+    assert await _finished(client, added.json()["job_id"]) == "succeeded"
+    github.rename("acme/docs", "acme/handbook")
+    github.install("acme/docs", installation=None).id = 4242  # another one, out of the app's reach
+
+    page = await client.get("/api/v1/libraries/acme/docs/access/installation-page")
+    assert page.json()["installed"] is True
+    body = {"url": github.clone_url("acme/docs")}
+    assert (await _place(client, github, "acme/docs"))["installed"] is False
+    of_it = await client.post(f"{APPS}/installation", json={**body, "library": "/acme/docs"})
+    assert of_it.json()["installed"] is True
+    assert (await client.post("/api/v1/libraries/acme/docs/sync")).is_success
+
+    # One that is no library yet is asked about by its address.
+    new = await client.post(f"{APPS}/installation", json={**body, "library": "/acme/none"})
+    assert new.json()["installed"] is False

@@ -3054,6 +3054,12 @@ export interface components {
              * @description The repository's address, without a user name or a password.
              */
             readonly url: string;
+            /**
+             * Library
+             * @description The library that comes from it, if there is one: GitHub is then asked about the repository
+             *     the library is read from, also when it was renamed and `url` is another one's now.
+             */
+            readonly library?: string | null;
         };
         /**
          * AppInstallationsOut
@@ -4431,6 +4437,12 @@ export interface components {
              * @description Whether the app is installed on the library's repository now, and not paused there.
              */
             readonly installed: boolean;
+            /**
+             * Suspended
+             * @description The app is installed there, but someone paused it: `url` is where it is resumed.
+             * @default false
+             */
+            readonly suspended: boolean;
         };
         /**
          * GitHubAppOrigin

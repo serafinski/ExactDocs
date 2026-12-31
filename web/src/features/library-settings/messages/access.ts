@@ -15,6 +15,8 @@ export const accessMessages = defineMessages(
     },
     lost: "The GitHub App has lost access to this repository, so new commits can't be read. Every version keeps what it served. Install the app on the repository again, then re-sync.",
     gone: "New commits can't be read. Every version keeps what it served.",
+    suspended:
+      "The GitHub App is suspended for this repository, so new commits can't be read. Every version keeps what it served.",
     toSync: "Go to Re-sync",
     switch: "Use the GitHub App…",
     confirm: {
@@ -44,6 +46,8 @@ export const accessMessages = defineMessages(
     },
     lost: "Aplikacja GitHub App straciła dostęp do tego repozytorium, więc nie można odczytać nowych commitów. Każda wersja nadal udostępnia to, co dotąd. Zainstaluj aplikację ponownie w tym repozytorium, a potem zsynchronizuj bibliotekę.",
     gone: "Nie można odczytać nowych commitów. Każda wersja nadal udostępnia to, co dotąd.",
+    suspended:
+      "Aplikacja GitHub App jest zawieszona dla tego repozytorium, więc nie można odczytać nowych commitów. Każda wersja nadal udostępnia to, co dotąd.",
     toSync: "Przejdź do synchronizacji",
     switch: "Użyj aplikacji GitHub App…",
     confirm: {

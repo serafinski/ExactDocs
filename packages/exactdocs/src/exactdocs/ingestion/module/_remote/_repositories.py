@@ -65,7 +65,10 @@ class Repositories:
                 remote=remote, library_ids=library_ids, github_app=github_app
             ),
             get_library_installation_page=GetLibraryInstallationPageUseCase(
-                github_app=github_app, sources=fallbacks.sources, access=access
+                github_app=github_app,
+                sources=fallbacks.sources,
+                vault=fallbacks.vault,
+                access=access,
             ),
             list_repository_refs=ListRepositoryRefsUseCase(remote=remote, github_app=github_app),
             preview_repository=PreviewRepositoryUseCase(

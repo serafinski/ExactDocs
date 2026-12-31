@@ -14,12 +14,15 @@ import { AppSteps } from "./app-steps";
  * app, install it, sync. The steps stay until a sync read it (then its page starts this anew, by `key`).
  */
 export function RestoreAccess({
+  library,
   url: source,
   lost,
   returned = false,
   connectApp,
   onResync,
 }: {
+  /** The library (`/owner/repo`). */
+  library: string;
   /** The library's repository. */
   url: string;
   /** The app was refused the last time the repository was read. */
@@ -31,7 +34,7 @@ export function RestoreAccess({
 }) {
   const t = useMessages(appStepsMessages).restore;
   const url = appAddress(source);
-  const { place, asking } = useAppPlace(url, true);
+  const { place, asking } = useAppPlace(url, true, library);
   const gitHubs = useGitHubApps(true);
   const region = useRef<HTMLDivElement>(null);
   const broken = lost || returned || place?.installed === false;

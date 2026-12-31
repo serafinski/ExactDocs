@@ -143,21 +143,22 @@ class GitHubApp(Protocol):
     async def reach(self, client_id: str) -> GitHubAppReach:
         """Ask GitHub where an app is installed, and which repositories it reads.
 
-        Raises ``GitHubAppNotConfiguredError`` for an app the instance does not have.
-
         Args:
-            client_id: The app's client ID.
+            client_id: The app's client ID; ``GitHubAppNotConfiguredError`` for an unknown one.
 
         Returns:
             Its installations, and the page where it is installed.
         """
         ...
 
-    async def find(self, repository: RepositoryUrl) -> GitHubAppMatch:
+    async def find(
+        self, repository: RepositoryUrl, repository_id: int | None = None
+    ) -> GitHubAppMatch:
         """Ask GitHub which of the apps is, or can be, installed on a repository.
 
         Args:
             repository: The repository.
+            repository_id: GitHub's ID of a library's repository; its address may be another's now.
 
         Returns:
             The app; nothing when a new one is needed.

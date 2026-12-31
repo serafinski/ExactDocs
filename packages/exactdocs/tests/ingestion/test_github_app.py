@@ -15,6 +15,7 @@ from exactdocs.ingestion.adapters.driven.github_app import (
     GitHubAppReader,
     read_private_key,
 )
+from exactdocs.ingestion.adapters.driven.github_app._instance._placed import Placed
 from exactdocs.ingestion.errors import (
     GitHubAppGoneError,
     GitHubAppNoAccessError,
@@ -127,22 +128,19 @@ async def test_the_apps_page_is_on_its_own_github(
 async def test_whether_it_is_installed_is_asked_each_time_and_takes_no_token(
     github: FakeGitHubApp, app: GitHubAppReader
 ) -> None:
-    assert await app.standing(docs(github)) is AppStanding.INSTALLED
-    assert await app.standing(docs(github, "acme/secret")) is AppStanding.ABSENT
-    assert await app.standing(docs(github, "acme/unknown")) is AppStanding.ABSENT
+    assert (await Placed.ask(app, docs(github))).standing is AppStanding.INSTALLED
+    assert (await Placed.ask(app, docs(github, "acme/secret"))).standing is AppStanding.ABSENT
+    assert (await Placed.ask(app, docs(github, "acme/unknown"))).standing is AppStanding.ABSENT
     github.rename("acme/docs", "acme/handbook")
-    assert await app.standing(docs(github)) is AppStanding.INSTALLED
+    assert (await Placed.ask(app, docs(github))).standing is AppStanding.INSTALLED
     github.suspended.add(7)
-    assert await app.standing(docs(github, "acme/handbook")) is AppStanding.SUSPENDED
+    assert (await Placed.ask(app, docs(github, "acme/handbook"))).standing is AppStanding.SUSPENDED
     github.uninstall("acme/handbook")
-    assert await app.standing(docs(github, "acme/handbook")) is AppStanding.ABSENT
+    assert (await Placed.ask(app, docs(github, "acme/handbook"))).standing is AppStanding.ABSENT
     assert github.issued == []
 
-    with pytest.raises(InvalidCredentialError):
-        await app.standing(RepositoryUrl.parse("https://github.com/acme/docs"))
     github.deleted = True
-    with pytest.raises(GitHubAppGoneError):
-        await app.standing(docs(github))
+    assert (await Placed.ask(app, docs(github))).deleted
 
 
 async def test_a_token_is_kept_and_replaced_before_it_expires(
@@ -211,6 +209,22 @@ async def test_an_app_installed_again_works_without_a_change(
     issued = await app.issue(docs(github), access, fresh=True)
 
     assert issued.token.token == github.issued[-1]
+
+
+async def test_a_library_is_followed_by_its_id_when_its_old_name_is_another_repository_s(
+    github: FakeGitHubApp, app: GitHubAppReader
+) -> None:
+    access = await app.connect(docs(github))
+    github.rename("acme/docs", "acme/handbook")
+    github.install("acme/docs", installation=None).id = 4242
+
+    by_name = await Placed.ask(app, docs(github))
+    by_id = await Placed.ask(app, docs(github), access.repository_id)
+    assert (by_name.standing, by_id.standing) == (AppStanding.ABSENT, AppStanding.INSTALLED)
+
+    github.repositories["acme/handbook"].installation = 8  # and installed again
+    issued = await app.issue(docs(github), access, fresh=True)
+    assert issued.repository.owner_and_name == ("acme", "handbook")
 
 
 async def test_the_three_failures_are_told_apart(

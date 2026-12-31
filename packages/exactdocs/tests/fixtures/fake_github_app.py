@@ -147,6 +147,7 @@ class FakeGitHubApp:
             shutil.copytree(self.root / "acme" / "docs", self.root / name)
         found = FakeRepository(id=1000 + len(self.repositories), installation=installation, app=app)
         self.repositories[name.lower()] = found
+        self.moved.pop(name.lower(), None)  # a new repository takes an old name over
         return found
 
     def uninstall(self, name: str) -> None:
@@ -261,7 +262,7 @@ class FakeGitHubApp:
             return self._installation(client_id, match[1].lower())
         if match := re.fullmatch(r"/repositories/(\d+)/installation", path):
             names = [name for name, r in self.repositories.items() if r.id == int(match[1])]
-            return self._installation(client_id, names[0])
+            return self._installation(client_id, names[0] if names else "")
         match = re.fullmatch(r"/app/installations/(\d+)/access_tokens", path)
         return self._token(client_id, int(match[1]) if match else 0, body)
 
@@ -307,12 +308,11 @@ class FakeGitHubApp:
         """List where an app is installed: on its owner's account, or nowhere."""
         ids = {r.installation or 0 for r in self.repositories.values() if r.app == client_id} - {0}
         owner = self.owners[client_id]
-        settings = "settings" if owner in self.people else f"organizations/{owner}/settings"
         return [
             {
                 "id": number,
                 "account": {"login": owner, "type": self.kind_of(owner)},
-                "html_url": f"{self.url}/{settings}/installations/{number}",
+                "html_url": self.installation_page(number, owner),
                 "repository_selection": "selected",
                 **self._paused(number),
             }
@@ -326,7 +326,14 @@ class FakeGitHubApp:
         found = self.repositories.get(name)
         if found is None or found.installation is None or found.app != client_id:
             return HTTPStatus.NOT_FOUND, {}, {"message": "Not Found"}
-        return HTTPStatus.OK, {}, {"id": found.installation, **self._paused(found.installation)}
+        page = self.installation_page(found.installation, name.split("/", maxsplit=1)[0])
+        more = self._paused(found.installation)
+        return HTTPStatus.OK, {}, {"id": found.installation, "html_url": page, **more}
+
+    def installation_page(self, installation: int, owner: str = APP_OWNER) -> str:
+        """Where the owner of an account changes, or resumes, one installation."""
+        settings = "settings" if owner in self.people else f"organizations/{owner}/settings"
+        return f"{self.url}/{settings}/installations/{installation}"
 
     def _paused(self, installation: int) -> dict[str, str | None]:
         """When someone paused an installation, as GitHub says it."""

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from exactdocs.ingestion.dtos import LibrariesInSyncStates, SyncStatesQuery
 from exactdocs.ingestion.kinds import JobState, SyncState
 from exactdocs.ingestion.ports.driven import AccessPolicy, JobRepository
-from exactdocs.ingestion.use_cases._github_app._lost import LostLibraries
+from exactdocs.ingestion.use_cases._github_app._libraries._lost import LostLibraries
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

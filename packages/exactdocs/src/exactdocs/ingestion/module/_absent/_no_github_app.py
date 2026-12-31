@@ -29,16 +29,19 @@ class NoGitHubApp:
         del client_id
         raise GitHubAppNotConfiguredError
 
-    async def find(self, repository: RepositoryUrl) -> GitHubAppMatch:
+    async def find(
+        self, repository: RepositoryUrl, repository_id: int | None = None
+    ) -> GitHubAppMatch:
         """Find none.
 
         Args:
             repository: The repository.
+            repository_id: GitHub's ID of it.
 
         Returns:
             Always empty.
         """
-        del repository
+        del repository, repository_id
         return GitHubAppMatch()
 
     async def connect(self, repository: RepositoryUrl) -> Never:

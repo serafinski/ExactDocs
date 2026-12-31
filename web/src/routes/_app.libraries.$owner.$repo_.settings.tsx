@@ -62,6 +62,7 @@ export const Route = createFileRoute("/_app/libraries/$owner/$repo_/settings")({
           <RestoreAccess
             key={synced}
             returned={!finish.isIdle && synced === 0}
+            library={data.id}
             url={data.source_url}
             connectApp={(inPlace) => (
               <ConnectApp

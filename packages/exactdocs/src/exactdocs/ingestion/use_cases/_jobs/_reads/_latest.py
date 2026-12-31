@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from exactdocs.ingestion.dtos import LatestJob, LatestJobs
 from exactdocs.ingestion.ports.driven import AccessPolicy, JobRepository
-from exactdocs.ingestion.use_cases._github_app._lost import LostLibraries
+from exactdocs.ingestion.use_cases._github_app._libraries._lost import LostLibraries
 from exactdocs.ingestion.use_cases._jobs._reads._cancellable import cancellable_ids
 
 

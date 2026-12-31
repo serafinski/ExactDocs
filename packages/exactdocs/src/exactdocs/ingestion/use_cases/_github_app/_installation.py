@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from exactdocs.ingestion.dtos import AppInstallationOut, AppInstallationQuery
 from exactdocs.ingestion.kinds import LostGitHubApp
 from exactdocs.ingestion.models import RepositoryUrl
-from exactdocs.ingestion.ports.driven import GitHubApp, GitHubAppRegistrar
+from exactdocs.ingestion.ports.driven import CredentialVault, GitHubApp, GitHubAppRegistrar
 from exactdocs.ingestion.use_cases._github_app._known_githubs import KnownGitHubs
+from exactdocs.ingestion.use_cases._github_app._libraries._ids import RepositoryIds
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -15,6 +16,8 @@ class CheckAppInstallationUseCase:
 
     github_app: GitHubApp
     """The instance's GitHub Apps."""
+    vault: CredentialVault
+    """Knows which repository a library is read from."""
     registrar: GitHubAppRegistrar
     """Knows whose account needs a new app."""
 
@@ -28,7 +31,9 @@ class CheckAppInstallationUseCase:
             The app installed on it, or the one that can be.
         """
         repository = RepositoryUrl.parse(query.url)
-        found = await self.github_app.find(repository)
+        library, ids = query.library, RepositoryIds(vault=self.vault)
+        repository_id = None if library is None else await ids.of(library, repository)
+        found = await self.github_app.find(repository, repository_id)
         if found.app is None:
             owner, _ = repository.owner_and_name
             known = KnownGitHubs(github_app=self.github_app, registrar=self.registrar)

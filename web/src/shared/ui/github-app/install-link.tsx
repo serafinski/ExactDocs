@@ -42,5 +42,5 @@ export function GitHubAppInstallLink({ library }: { library: string }) {
   if (data.url === null) {
     return <span className="text-destructive-ink">{data.why === "gone" ? t.gone : t.none}</span>;
   }
-  return <InstallLink href={data.url} />;
+  return <InstallLink href={data.url} label={data.suspended ? t.resume : t.install} />;
 }

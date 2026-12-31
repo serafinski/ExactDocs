@@ -97,6 +97,8 @@ class GitHubAppMatch:
     """Whether ``app`` is installed on it, and reads it."""
     suspended: bool = False
     """``app`` is installed on it, and someone paused it there; ``installed`` is False then."""
+    page: str | None = None
+    """The page of that installation, where it is resumed; None unless ``suspended``."""
     lost: GitHubAppProfile | None = None
     """Without an ``app``: the one of its owner's account that does not work any more."""
     deleted: bool = False
@@ -104,8 +106,10 @@ class GitHubAppMatch:
 
     @property
     def installation_page(self) -> str | None:
-        """Where ``app`` is installed, or given more repositories; None without one."""
-        return None if self.app is None else f"{self.app.page}/installations/new"
+        """Where ``app`` is installed, given more repositories or resumed; None without one."""
+        if self.app is None:
+            return None
+        return self.page or f"{self.app.page}/installations/new"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

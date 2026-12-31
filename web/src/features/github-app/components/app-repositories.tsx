@@ -6,15 +6,13 @@ import { Button, buttonVariants } from "@/shared/ui/button";
 import { InstallLink } from "@/shared/ui/github-app/install-link";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { AppRepositories, GitHubApp } from "../api/github-app";
-import { REPOSITORIES_SHOWN } from "../constants";
+import { gitHubButton, REPOSITORIES_SHOWN } from "../constants";
 import { useAppRepositories } from "../hooks/use-app-repositories";
 import { repositoryMessages } from "../messages/repositories";
 import { explainApp } from "../model/app";
 
 type Installation = AppRepositories["installations"][number];
 type Repository = Installation["repositories"][number];
-
-const gitHubButton = buttonVariants({ variant: "outline", size: "sm" });
 
 /** One repository: the library it is, or the way to make it one. */
 function Row({

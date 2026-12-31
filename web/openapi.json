@@ -16259,6 +16259,20 @@
             "minLength": 1,
             "title": "Url",
             "description": "The repository's address, without a user name or a password."
+          },
+          "library": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Library",
+            "description": "The library that comes from it, if there is one: GitHub is then asked about the repository\nthe library is read from, also when it was renamed and `url` is another one's now."
           }
         },
         "additionalProperties": false,
@@ -18456,6 +18470,12 @@
             "type": "boolean",
             "title": "Installed",
             "description": "Whether the app is installed on the library's repository now, and not paused there."
+          },
+          "suspended": {
+            "type": "boolean",
+            "title": "Suspended",
+            "description": "The app is installed there, but someone paused it: `url` is where it is resumed.",
+            "default": false
           }
         },
         "additionalProperties": false,

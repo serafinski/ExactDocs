@@ -157,7 +157,9 @@ admins on a signed-in session: an API token gets 401, anyone else 403.
     - `installed`, and `app` with its installation `page`: the app installed there, or else the one that
       belongs to the repository's owner.
     - `suspended`: `app` is installed there, but someone suspended it on GitHub, so it reads nothing;
-      `installed` is false then.
+      `installed` is false then, and `page` is where it is unsuspended.
+    - With `library` beside `url`, GitHub is asked about the repository that library is read from, also
+      when it was renamed and another one has its address now.
     - 422 `github_unavailable` only when GitHub did not answer about an app that may read the
       repository, and no other reads it.
     - Without an `app` a new one is needed. `lost` and `lost_because` (`deleted` or `refused`) then name
@@ -169,9 +171,10 @@ admins on a signed-in session: an API token gets 401, anyone else 403.
       `page`, where its owner adds and removes repositories; `every_repository`, whether it reads all of
       them; `suspended`; `total`; and up to 1,000 `repositories`, each with its `name`, `url`,
       whether it is `private`, and the `library` that comes from it, if any.
-- `GET /libraries/{owner}/{repo}/access/installation-page` answers `{"url", "installed"}`: the page on
-  GitHub where the app a library is, or can be, read with is installed, and whether it is installed on
-  the repository now (false as well while it is suspended there), to anyone who may read the library. 422
+- `GET /libraries/{owner}/{repo}/access/installation-page` answers `{"url", "installed", "suspended"}`
+  to anyone who may read the library: the page on GitHub where the app the library is, or can be, read with
+  is installed, and whether it is installed on the repository now. While it is `suspended` there,
+  `installed` is false and `url` is where it is unsuspended. 422
   `github_app_no_access` when no app fits.
 
 No endpoint changes which repositories an app reads: GitHub would want a permission for that which lets

@@ -7,6 +7,7 @@ from typing import Self
 from exactdocs.ingestion.adapters.driven.github_app._reader import GitHubAppReader
 from exactdocs.ingestion.errors import (
     GitHubAppGoneError,
+    GitHubAppNoAccessError,
     GitHubAppRefusedError,
     GitHubUnavailableError,
 )
@@ -24,18 +25,23 @@ class Placed:
     """What GitHub says of it; None: it does not work any more."""
     standing: AppStanding = AppStanding.ABSENT
     """Whether it is installed on the repository."""
+    page: str | None = None
+    """GitHub's page of that installation, when it is installed."""
     unknown: bool = False
     """GitHub could not say anything of it now: it may be the one that reads the repository."""
     deleted: bool = False
     """It was deleted on GitHub; False without ``app``: GitHub refuses its key."""
 
     @classmethod
-    async def ask(cls, reader: GitHubAppReader, repository: RepositoryUrl) -> Self:
+    async def ask(
+        cls, reader: GitHubAppReader, repository: RepositoryUrl, repository_id: int | None = None
+    ) -> Self:
         """Ask GitHub about an app and a repository on its host.
 
         Args:
             reader: The app.
             repository: The repository.
+            repository_id: GitHub's ID of it, when it is known.
 
         Returns:
             Where the app stands with it.
@@ -43,12 +49,34 @@ class Placed:
         client_id = reader.api.client_id
         try:
             app = await reader.ask()
-            standing = await reader.standing(repository)
+            standing, page = await cls._standing(reader, repository, repository_id)
         except (GitHubAppGoneError, GitHubAppRefusedError) as lost:
             return cls(client_id=client_id, deleted=isinstance(lost, GitHubAppGoneError))
         except GitHubUnavailableError:
             return cls(client_id=client_id, unknown=True)
-        return cls(client_id=client_id, app=app, standing=standing)
+        return cls(client_id=client_id, app=app, standing=standing, page=page)
+
+    @staticmethod
+    async def _standing(
+        reader: GitHubAppReader, repository: RepositoryUrl, repository_id: int | None
+    ) -> tuple[AppStanding, str | None]:
+        """Ask GitHub whether an app is installed on a repository, and not paused there.
+
+        Args:
+            reader: The app.
+            repository: The repository.
+            repository_id: GitHub's ID of it, when it is known.
+
+        Returns:
+            Where it stands, and the page where its installation is changed.
+        """
+        try:
+            found, _ = await reader.installation(repository, repository_id)
+        except GitHubAppNoAccessError:
+            return AppStanding.ABSENT, None
+        paused, page = found.get("suspended_at") is not None, found.get("html_url")
+        there = isinstance(page, str) and page.startswith(f"{reader.base_url}/")
+        return AppStanding.SUSPENDED if paused else AppStanding.INSTALLED, page if there else None
 
     @staticmethod
     def match(
@@ -83,7 +111,7 @@ class Placed:
             raise GitHubUnavailableError
         for place in found:
             if place.app is not None and place.standing is AppStanding.SUSPENDED:
-                return GitHubAppMatch(app=place.app, suspended=True)
+                return GitHubAppMatch(app=place.app, suspended=True, page=place.page)
         for place in found:
             if place.app is not None and place.app.belongs_to(owner):
                 return GitHubAppMatch(app=place.app)

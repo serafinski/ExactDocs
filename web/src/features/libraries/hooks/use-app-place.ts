@@ -15,8 +15,9 @@ interface Placed {
 /**
  * Asks GitHub, while `wanted`, which of the instance's apps is installed on the repository of an
  * address: once typing rests, and again whenever the person comes back from GitHub.
+ * `library`: the one that comes from the address already.
  */
-export function useAppPlace(rawUrl: string, wanted: boolean): Placed {
+export function useAppPlace(rawUrl: string, wanted: boolean, library?: string): Placed {
   const url = rawUrl.trim();
   const [settled, setSettled] = useState(url);
   useEffect(() => {
@@ -25,7 +26,7 @@ export function useAppPlace(rawUrl: string, wanted: boolean): Placed {
   }, [url]);
   const whole = wanted && ownerAndName(url) !== undefined;
   const { data, isError } = useQuery({
-    ...appPlaceQueryOptions(settled),
+    ...appPlaceQueryOptions(settled, library),
     enabled: whole && settled === url,
   });
   const place = whole && settled === url ? data : undefined;

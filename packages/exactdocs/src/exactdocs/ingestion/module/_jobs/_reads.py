@@ -23,8 +23,8 @@ from exactdocs.ingestion.use_cases import (
     ListLibrariesInSyncStatesUseCase,
     ListLibraryJobsUseCase,
 )
-from exactdocs.ingestion.use_cases._github_app._lost import LostLibraries
-from exactdocs.ingestion.use_cases._github_app._owners import RepositoryOwners
+from exactdocs.ingestion.use_cases._github_app._libraries._lost import LostLibraries
+from exactdocs.ingestion.use_cases._github_app._libraries._owners import RepositoryOwners
 from exactdocs_kernel import Clock
 
 

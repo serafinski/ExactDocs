@@ -87,11 +87,14 @@ class ConnectedGitHubApps:
                 return await ask_reach(reader)
         raise GitHubAppNotConfiguredError
 
-    async def find(self, repository: RepositoryUrl) -> GitHubAppMatch:
+    async def find(
+        self, repository: RepositoryUrl, repository_id: int | None = None
+    ) -> GitHubAppMatch:
         """Ask GitHub, for every app at once, about a repository.
 
         Args:
             repository: The repository.
+            repository_id: GitHub's ID of it, when it is a library's.
 
         Returns:
             The app installed on it, else the one of its owner's account; raises
@@ -101,7 +104,9 @@ class ConnectedGitHubApps:
             readers = [r for r in await self._readers() if r.reads(repository)]
         except GitHubAppNotConfiguredError:
             return GitHubAppMatch()
-        found = await asyncio.gather(*(Placed.ask(reader, repository) for reader in readers))
+        found = await asyncio.gather(
+            *(Placed.ask(reader, repository, repository_id) for reader in readers)
+        )
         known = {app.client_id: app for app in await self.describe()}
         return Placed.match(repository.owner_and_name[0], found, known)
 

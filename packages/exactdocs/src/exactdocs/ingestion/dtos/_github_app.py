@@ -46,6 +46,8 @@ class GitHubAppInstallationPage(Dto):
     """The page: it installs the app, or changes the repositories it may read."""
     installed: bool
     """Whether the app is installed on the library's repository now, and not paused there."""
+    suspended: bool = False
+    """The app is installed there, but someone paused it: `url` is where it is resumed."""
 
 
 class AppRepositoryOut(Dto):
@@ -92,6 +94,9 @@ class AppInstallationQuery(Dto):
 
     url: str = Field(min_length=1, max_length=2048)
     """The repository's address, without a user name or a password."""
+    library: str | None = Field(default=None, min_length=1, max_length=200)
+    """The library that comes from it, if there is one: GitHub is then asked about the repository
+    the library is read from, also when it was renamed and `url` is another one's now."""
 
 
 class AppInstallationOut(Dto):

@@ -25,7 +25,9 @@ function renderRestore(now: { place: object }, { lost = false, returned = false,
     "fetch",
     vi.fn(async (to: string, init?: RequestInit) => {
       if (to.endsWith("/v1/github-apps")) return Response.json({ apps: [] });
-      asked.push(JSON.parse(String(init?.body)).url);
+      const { url: about, library } = JSON.parse(String(init?.body));
+      expect(library).toBe("/acme/docs");
+      asked.push(about);
       return Response.json(now.place);
     }),
   );
@@ -33,6 +35,7 @@ function renderRestore(now: { place: object }, { lost = false, returned = false,
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RestoreAccess
+        library="/acme/docs"
         url={url || "https://github.com/acme/docs"}
         lost={lost}
         returned={returned}

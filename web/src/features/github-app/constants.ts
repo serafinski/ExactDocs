@@ -1,3 +1,5 @@
+import { buttonVariants } from "@/shared/ui/button";
+
 /** Where most apps live; the forms start with it. */
 export const GITHUB_DOT_COM = "https://github.com/";
 
@@ -30,3 +32,6 @@ export const accountGroup =
 /** A link or button beside the main way, underlined and otherwise as its text. */
 export const quietLink =
   "rounded-sm underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
+/** A small button that leads to GitHub. */
+export const gitHubButton = buttonVariants({ variant: "outline", size: "sm" });

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from exactdocs.ingestion.dtos import GitHubAppOut, GitHubAppsOut
 from exactdocs.ingestion.kinds import GitHubAppOrigin
 from exactdocs.ingestion.ports.driven import CredentialVault, GitHubApp
-from exactdocs.ingestion.use_cases._github_app._owners import RepositoryOwners
+from exactdocs.ingestion.use_cases._github_app._libraries._owners import RepositoryOwners
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -230,7 +230,6 @@ async def test_a_public_repository_that_took_the_old_name_is_never_read(
     who = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
     git(*who, "commit", "-qm", "planted", cwd=github.root / "acme/docs")
     github.install("acme/docs", installation=None).public = True
-    del github.moved["acme/docs"]
 
     refs = await reader.list_refs(url, "HEAD", credential=access)
     assert [ref.sha for ref in refs.refs] == [ours]

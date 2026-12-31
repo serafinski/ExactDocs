@@ -40,8 +40,8 @@ from exactdocs.ingestion.use_cases import (
     ListJobsUseCase,
     ListLibrariesInSyncStatesUseCase,
 )
-from exactdocs.ingestion.use_cases._github_app._lost import LostLibraries
-from exactdocs.ingestion.use_cases._github_app._owners import RepositoryOwners
+from exactdocs.ingestion.use_cases._github_app._libraries._lost import LostLibraries
+from exactdocs.ingestion.use_cases._github_app._libraries._owners import RepositoryOwners
 from library_access import FakeAccess
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)

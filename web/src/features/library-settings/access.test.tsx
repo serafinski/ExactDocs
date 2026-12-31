@@ -296,6 +296,21 @@ describe("a library whose GitHub App lost access", () => {
     expect(access.queryByText(/has lost access/)).toBeNull();
   });
 
+  it("says when the app was suspended, and links to where that is undone", async () => {
+    const page = "https://github.com/organizations/acme/settings/installations/7";
+    serve({
+      kind: "github_app",
+      page: () => ({ status: 200, body: { url: page, installed: false, suspended: true } }),
+    });
+    renderPage({ operator: false });
+    const access = await section();
+    expect(await access.findByText(/is suspended for this repository/)).toBeInTheDocument();
+    expect(
+      await access.findByRole("link", { name: /Unsuspend the app on GitHub/ }),
+    ).toHaveAttribute("href", page);
+    expect(access.queryByText(/Install the app/)).toBeNull();
+  });
+
   it("gives an instance admin the way back instead, which ends in a re-sync", async () => {
     let refused = true;
     const synced = { library_id: "/acme/docs", versions: [] };
